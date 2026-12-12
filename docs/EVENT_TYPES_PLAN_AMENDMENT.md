@@ -18,7 +18,7 @@ This amends the event-types-and-auto-select plan with the agreed enum and catego
 **Where it appears**
 
 - **DB:** `event_category` enum type (used by `events.category` and, in the new plan, `event_types.category`).
-- **App:** [`front-end/app/lib/db/schema/enums.ts`](front-end/app/lib/db/schema/enums.ts) and backend schema equivalent; all UI that shows “service type” or “category” should use these values with clear labels (e.g. “Sunday service”, “Midweek service”, “Fasting”, “Zonal fellowship”, “Lectureship”, “Other”).
+- **App:** [`frontend/app/lib/db/schema/enums.ts`](frontend/app/lib/db/schema/enums.ts) and backend schema equivalent; all UI that shows “service type” or “category” should use these values with clear labels (e.g. “Sunday service”, “Midweek service”, “Fasting”, “Zonal fellowship”, “Lectureship”, “Other”).
 
 **Migration**
 

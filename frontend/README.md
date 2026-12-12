@@ -35,7 +35,7 @@ The UI and page flow are based on the product spec in:
 
 ### Install
 
-From this folder (`Front-end/church-attendance`):
+From this folder (`frontend/`):
 
 ```bash
 npm install

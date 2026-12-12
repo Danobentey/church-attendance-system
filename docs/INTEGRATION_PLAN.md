@@ -1,6 +1,6 @@
 # Front-end / Backend Integration Plan
 
-This plan connects the existing **front-end** (Next.js app in `front-end/`) to the **backend** (Drizzle schema, Supabase Auth, Postgres). The front-end currently uses mock login and static data.
+This plan connects the existing **front-end** (Next.js app in `frontend/`) to the **backend** (Drizzle schema, Supabase Auth, Postgres). The front-end currently uses mock login and static data.
 
 ---
 
@@ -8,7 +8,7 @@ This plan connects the existing **front-end** (Next.js app in `front-end/`) to t
 
 | Area | Front-end now | Backend provides |
 |------|----------------|------------------|
-| **Folder** | `front-end/` (not `frontend/`) | — |
+| **Folder** | `frontend/` | — |
 | **Login** | POST `/api/auth/login` sets cookie `ca_session` (no validation) | Supabase Auth + `public.users` (role, zoneId) |
 | **Data** | Hardcoded members, placeholder dashboard, “Save (placeholder)” on Add Person | Drizzle schema, `createMember`, `createLoginableUser`, events, attendance |
 | **Terms** | “Service”, “Department” | Event, Zone |
@@ -28,7 +28,7 @@ No need to change every label; ensure API and DB use Event/Zone.
 
 ## 2. Dependencies and environment
 
-**In `front-end/`:**
+**In `frontend/`:**
 - Add: `@supabase/supabase-js`, `drizzle-orm`, `postgres`, `dotenv` (or rely on Next env).
 - Env (e.g. `.env.local`):
   - `DATABASE_URL` — Postgres (same as backend; server-only).
@@ -42,8 +42,8 @@ Remove or repurpose `NEXT_PUBLIC_API_BASE_URL` once data comes from Server Actio
 
 ## 3. Schema and DB in the front-end
 
-- Copy `backend/src/db/schema/*` into `front-end/src/lib/db/schema/` (or `front-end/app/lib/db/schema/`) and fix relative imports between schema files only.
-- Create a server-only DB client (e.g. `front-end/app/lib/db/index.ts`) using `drizzle-orm` + `postgres` and `DATABASE_URL`, with the copied schema. Use this only in Server Components, Server Actions, and Route Handlers.
+- Copy `backend/src/db/schema/*` into `frontend/src/lib/db/schema/` (or `frontend/app/lib/db/schema/`) and fix relative imports between schema files only.
+- Create a server-only DB client (e.g. `frontend/app/lib/db/index.ts`) using `drizzle-orm` + `postgres` and `DATABASE_URL`, with the copied schema. Use this only in Server Components, Server Actions, and Route Handlers.
 
 ---
 
@@ -126,5 +126,5 @@ This can be phased: first “select event + list members by zone,” then “mar
 
 ## 11. Docs and repo
 
-- Update **README** (root and/or front-end) to mention that the app lives in `front-end/`.
+- Update **README** (root and/or front-end) to mention that the app lives in `frontend/`.
 - Keep **FRONTEND_HANDOFF.md** as the reference for schema copy, env, and auth helpers; point front-end dev to this integration plan for the wiring steps above.

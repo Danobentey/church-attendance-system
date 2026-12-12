@@ -81,8 +81,8 @@ After you have a Vercel URL:
 
 1. Go to [vercel.com](https://vercel.com) → **Add New** → **Project**.
 2. Import the Git repository (e.g. GitHub: `Danobentey/church-attendance-system`).
-3. **Root Directory**: set to **`front-end`** (not the repo root).  
-   Click **Edit** next to “Root Directory” and choose `front-end`.
+3. **Root Directory**: set to **`frontend`** (not the repo root).
+   Click **Edit** next to “Root Directory” and choose `frontend`.
 4. **Framework**: leave as **Next.js** (auto-detected).
 5. **Build Command**: `npm run build` (default).
 6. **Output Directory**: leave default (`.next`).
@@ -139,7 +139,7 @@ Nothing in the codebase blocks deployment. You only need to do the following.
 | **Hosted Supabase project** | You need to create one | Supabase runs locally only today. Create a project at [supabase.com](https://supabase.com) and use it for deployment. |
 | **Run migrations on hosted DB** | Do after creating the project | Use `backend` with the hosted DB URL, or run the SQL files in Supabase SQL Editor. |
 | **Vercel env vars** | Set in Vercel before first deploy | `DATABASE_URL` (pooled), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. |
-| **Root Directory = `front-end`** | Set in Vercel when importing | Required so Vercel builds the Next.js app, not the repo root. |
+| **Root Directory = `frontend`** | Set in Vercel when importing | Required so Vercel builds the Next.js app, not the repo root. |
 | **Seed (admin user)** | Optional but recommended | Lets you log in after deploy. Run from `backend` with hosted DB + `SUPABASE_SERVICE_ROLE_KEY`; change default password in production. |
 | **Supabase Auth redirect** | Do after first deploy | In Supabase: set **Site URL** and **Redirect URLs** to your Vercel URL so login redirects work. |
 
@@ -156,7 +156,7 @@ Nothing in the codebase blocks deployment. You only need to do the following.
 - [ ] Hosted Supabase project created
 - [ ] Migrations run on hosted DB (`backend/drizzle/*.sql` or `npm run db:migrate` from backend)
 - [ ] (Optional) Seed run; admin password changed for production
-- [ ] Vercel project created with **Root Directory** = `front-end`
+- [ ] Vercel project created with **Root Directory** = `frontend`
 - [ ] `DATABASE_URL` (pooled), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` set in Vercel
 - [ ] First deploy successful
 - [ ] Supabase Auth **Site URL** and **Redirect URLs** updated to Vercel URL

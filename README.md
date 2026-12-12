@@ -14,7 +14,7 @@ church-attendance-system/
 ```
 
 - **Backend** — Not deployed. Used for schema changes, migrations, and as the source of truth for auth/schema logic the front-end can reuse.
-- **Front-end** — Next.js app in `front-end/`; deploy to Vercel; talks to Supabase (Postgres + Auth).
+- **Front-end** — Next.js app in `frontend/`; deploy to Vercel; talks to Supabase (Postgres + Auth).
 - **Database** — Supabase (PostgreSQL). Migrations are run via Drizzle from the backend.
 
 **Deployment:** See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** for Vercel + Supabase deployment steps.
