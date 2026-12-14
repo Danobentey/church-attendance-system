@@ -65,7 +65,7 @@ cd backend
 npm run db:seed
 ```
 
-Admin users (change in production): **admin@church.org** / **admin123456**, or **dan@gmail.com** / **Dinn5678** (both seeded by `db:seed`).
+The admin is created from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, so set both (with a strong password) before running `db:seed`.
 
 ### 1.5 Auth settings (production URL)
 

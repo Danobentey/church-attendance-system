@@ -86,14 +86,17 @@ export async function getTodayEventsWithDefault(
 
     if (recurringNames.length > 0) {
       try {
-        await db.insert(events).values(
-          recurringNames.map((name) => ({
-            name,
-            category: "church_service" as EventCategory,
-            date: today,
-            weekday,
-          }))
-        );
+        await db
+          .insert(events)
+          .values(
+            recurringNames.map((name) => ({
+              name,
+              category: "church_service" as EventCategory,
+              date: today,
+              weekday,
+            }))
+          )
+          .onConflictDoNothing();
         list = await getEventsForDate(profile, today);
       } catch {
         // Silently fail
@@ -103,12 +106,15 @@ export async function getTodayEventsWithDefault(
       const def = getDefaultServiceForWeekday(weekday);
       if (def) {
         try {
-          await db.insert(events).values({
-            name: def.name,
-            category: def.category,
-            date: today,
-            weekday,
-          });
+          await db
+            .insert(events)
+            .values({
+              name: def.name,
+              category: def.category,
+              date: today,
+              weekday,
+            })
+            .onConflictDoNothing();
           list = await getEventsForDate(profile, today);
         } catch {
           // Silently fail

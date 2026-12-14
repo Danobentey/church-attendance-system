@@ -1,7 +1,8 @@
 "use server";
 
+import { and, eq } from "drizzle-orm";
 import { db } from "@/app/lib/db";
-import { attendance, zones } from "@/app/lib/db/schema";
+import { attendance, users, zones } from "@/app/lib/db/schema";
 import { getProfile } from "@/app/lib/auth";
 import { logAuditEvent } from "@/app/lib/audit";
 import type { CheckInPerson } from "@/app/lib/check-in";
@@ -31,10 +32,18 @@ export async function recordAttendance(
   let guestId: string | null = null;
 
   if (person.status === "Member") {
-    if (!person.zoneId) {
+    const [member] = await db
+      .select({ zoneId: users.zoneId })
+      .from(users)
+      .where(and(eq(users.id, person.id), eq(users.role, "member")))
+      .limit(1);
+    if (!member?.zoneId) {
       return { ok: false, error: "Member zone is required." };
     }
-    zoneId = person.zoneId;
+    if (profile.role === "zonal_leader" && member.zoneId !== profile.zoneId) {
+      return { ok: false, error: "You can only check in members of your own zone." };
+    }
+    zoneId = member.zoneId;
     userId = person.id;
   } else {
     zoneId = profile.zoneId ?? (await getFirstZoneId()) ?? "";

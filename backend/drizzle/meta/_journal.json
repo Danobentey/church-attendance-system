@@ -50,6 +50,27 @@
       "when": 1772928621660,
       "tag": "0006_handy_medusa",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796138830029,
+      "tag": "0007_enable_rls_audit_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796139593895,
+      "tag": "0008_unique_event_guest",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796222771970,
+      "tag": "0009_unique_event_name_date",
+      "breakpoints": true
     }
   ]
 }

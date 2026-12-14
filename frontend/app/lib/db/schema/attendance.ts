@@ -3,6 +3,7 @@ import {
   uuid,
   timestamp,
   unique,
+  uniqueIndex,
   check,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -39,6 +40,9 @@ export const attendance = pgTable(
   },
   (table) => [
     unique("unique_event_user").on(table.eventId, table.userId),
+    uniqueIndex("unique_event_guest")
+      .on(table.eventId, table.guestId)
+      .where(sql`${table.guestId} IS NOT NULL`),
     check(
       "user_or_guest_required",
       sql`${table.userId} IS NOT NULL OR ${table.guestId} IS NOT NULL`

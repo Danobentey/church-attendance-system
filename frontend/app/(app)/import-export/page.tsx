@@ -2,7 +2,7 @@ import { getProfile } from "@/app/lib/auth";
 import ImportExportContent from "./_components/ImportExportContent";
 
 export default async function ImportExportPage() {
-  await getProfile();
+  const profile = await getProfile();
 
   return (
     <div className="flex flex-col gap-6">
@@ -11,7 +11,7 @@ export default async function ImportExportPage() {
         <p className="mt-1 text-sm text-zinc-600">Bulk data management.</p>
       </div>
 
-      <ImportExportContent />
+      <ImportExportContent canExportGuests={profile?.role !== "zonal_leader"} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getProfile } from "@/app/lib/auth";
 import { getPersonAttendanceHistory } from "@/app/lib/person";
 import { logAuditEvent } from "@/app/lib/audit";
+import { csvCell } from "@/app/lib/csv";
 
 export async function GET(request: NextRequest) {
   const profile = await getProfile();
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
   const body = history.entries
     .map(
       (r) =>
-        `${r.date},"${r.serviceName.replace(/"/g, '""')}",${r.checkInTime}`
+        `${r.date},${csvCell(r.serviceName)},${r.checkInTime}`
     )
     .join("\n");
   const csv = header + body;
