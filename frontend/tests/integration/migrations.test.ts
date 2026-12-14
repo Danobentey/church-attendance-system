@@ -98,7 +98,8 @@ async function assertUpgrade(client: postgres.Sql, data: Awaited<ReturnType<type
     assert.deepEqual(archive.find(a => a.source_table === 'events' && a.source_id === original.id)?.row_data,
       { ...original.data, recurring_service_id: original.data.recurring_service_id ?? null });
   }
-  await client.begin(async tx => {
+  await client.begin(async transaction => {
+    const tx = transaction as unknown as postgres.Sql;
     await tx`grant select on public.service_history_archive to authenticated`;
     await tx`set local role authenticated`;
     assert.equal((await tx`select * from public.service_history_archive`).length, 0, "RLS keeps original history private even if SELECT is granted");
@@ -115,7 +116,8 @@ test("fresh databases install the reconciled constraints, archive, and RLS once"
   await migrateDatabase(client, migrationsFolder);
   await migrateDatabase(client, migrationsFolder);
   assert.equal((await client`select * from recurring_services`).length, 4);
-  assert.equal((await client`select * from drizzle.__drizzle_migrations`).length, 10);
+  const journal = JSON.parse(await readFile(join(migrationsFolder, "meta/_journal.json"), "utf8"));
+  assert.equal((await client`select * from drizzle.__drizzle_migrations`).length, journal.entries.length);
   const protectedTables = await client`select relname, relrowsecurity from pg_class
     where oid in ('public.audit_log'::regclass, 'public.church_config'::regclass, 'public.service_history_archive'::regclass)`;
   assert.ok(protectedTables.every(r => r.relrowsecurity));

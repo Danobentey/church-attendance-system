@@ -4,6 +4,8 @@ import { db } from "@/app/lib/db";
 import { users, zones } from "@/app/lib/db/schema";
 import { logAuditEvent } from "@/app/lib/audit";
 import { csvCell } from "@/app/lib/csv";
+import { MEMBER_CSV_HEADER } from "@/app/lib/member-import";
+import { personName } from "@/app/lib/person-name";
 
 export async function GET() {
   const profile = await getProfile();
@@ -20,6 +22,7 @@ export async function GET() {
   const members = await db
     .select({
       firstName: users.firstName,
+      fullName: users.fullName,
       lastName: users.lastName,
       phoneNumber: users.phoneNumber,
       email: users.email,
@@ -32,10 +35,10 @@ export async function GET() {
     .where(and(...conditions))
     .orderBy(users.lastName, users.firstName);
 
-  const header = "First name,Last name,Phone,Email,Zone,Status\n";
+  const header = `${MEMBER_CSV_HEADER},status\n`;
   const body = members
     .map((m) =>
-      [m.firstName, m.lastName, m.phoneNumber, m.email, m.zoneName, m.status ?? "active"]
+      [m.firstName, m.lastName, personName(m.firstName, m.lastName, m.fullName), m.phoneNumber, m.email, m.zoneName, m.status ?? "active"]
         .map(csvCell)
         .join(",")
     )

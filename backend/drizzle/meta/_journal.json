@@ -71,6 +71,13 @@
       "when": 1797277915658,
       "tag": "0009_reconcile_service_history",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797279359642,
+      "tag": "0010_member_csv_support",
+      "breakpoints": true
     }
   ]
 }

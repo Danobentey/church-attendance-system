@@ -16,7 +16,7 @@ export default function MembersListClient({ members, zoneOptions, initialZoneId 
   const [zoneId, setZoneId] = useState(initialZoneId);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return query ? members.filter((member) => `${member.firstName} ${member.lastName} ${member.phoneNumber} ${member.zoneIdentifier ?? ""}`.toLowerCase().includes(query)) : members;
+    return query ? members.filter((member) => `${member.fullName} ${member.phoneNumber ?? ""} ${member.zoneIdentifier ?? ""}`.toLowerCase().includes(query)) : members;
   }, [search, members]);
 
   return <div className="surface overflow-hidden">
@@ -30,9 +30,9 @@ export default function MembersListClient({ members, zoneOptions, initialZoneId 
         <caption className="sr-only">Members, contact details and last attendance</caption>
         <thead><tr><th scope="col">Member</th><th scope="col">Phone number</th><th scope="col">Last attendance</th><th scope="col"><span className="sr-only">Profile</span></th></tr></thead>
         <tbody>{filtered.map((member) => <tr key={member.id}>
-          <td data-label="Member"><div className="flex items-center gap-3"><span className="avatar" aria-hidden="true">{member.firstName[0]}{member.lastName[0]}</span><div><Link href={`/people/${member.id}`}>{member.firstName} {member.lastName}</Link><p className="mt-1 text-xs text-zinc-500">{member.zoneIdentifier ?? "No member ID"}</p></div></div></td>
+          <td data-label="Member"><div className="flex items-center gap-3"><span className="avatar" aria-hidden="true">{member.firstName[0]}{member.lastName[0]}</span><div><Link href={`/people/${member.id}`}>{member.fullName}</Link><p className="mt-1 text-xs text-zinc-500">{member.zoneIdentifier ?? "No member ID"}</p></div></div></td>
           <td data-label="Phone number">{member.phoneNumber || "Not provided"}</td><td data-label="Last attendance">{member.lastAttendance ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${member.lastAttendance}T12:00:00Z`)) : "No attendance yet"}</td>
-          <td data-label="Profile"><Link href={`/people/${member.id}`} className="inline-flex min-h-11 items-center gap-1.5 text-xs">View<span className="sr-only"> {member.firstName} {member.lastName}’s profile</span><ArrowUpRight size={14} aria-hidden="true" /></Link></td>
+          <td data-label="Profile"><Link href={`/people/${member.id}`} className="inline-flex min-h-11 items-center gap-1.5 text-xs">View<span className="sr-only"> {member.fullName}’s profile</span><ArrowUpRight size={14} aria-hidden="true" /></Link></td>
         </tr>)}</tbody>
       </table>
     </div>}

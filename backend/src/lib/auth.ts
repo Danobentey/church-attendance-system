@@ -24,8 +24,8 @@ export type CreateLoginableUserProfile = {
 
 export type CreateMemberProfile = {
   firstName: string;
-  lastName: string;
-  phoneNumber: string;
+  lastName?: string;
+  phoneNumber?: string;
   email?: string;
   zoneId?: string;
   address?: string;
@@ -81,6 +81,7 @@ export async function createLoginableUser(
       phoneNumber: profile.phoneNumber,
       firstName: profile.firstName,
       lastName: profile.lastName,
+      fullName: [profile.firstName, profile.lastName].filter(Boolean).join(" "),
       address: profile.address,
       dateOfBirth: profile.dateOfBirth ?? undefined,
       nextOfKin: profile.nextOfKin,
@@ -113,6 +114,7 @@ export async function createMember(profile: CreateMemberProfile) {
       phoneNumber: profile.phoneNumber,
       firstName: profile.firstName,
       lastName: profile.lastName,
+      fullName: [profile.firstName, profile.lastName].filter(Boolean).join(" "),
       address: profile.address,
       dateOfBirth: profile.dateOfBirth ?? undefined,
       nextOfKin: profile.nextOfKin,

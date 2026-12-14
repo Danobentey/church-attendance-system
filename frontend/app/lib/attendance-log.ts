@@ -2,6 +2,7 @@ import { and, desc, eq, gte, ilike, isNotNull, lte, or } from "drizzle-orm";
 import { db } from "@/app/lib/db";
 import { attendance, events, guests, users } from "@/app/lib/db/schema";
 import type { getProfile } from "@/app/lib/auth";
+import { personName } from "./person-name";
 
 type Profile = Awaited<ReturnType<typeof getProfile>>;
 
@@ -59,6 +60,7 @@ export async function getAttendanceLog(
     conditions.push(
       or(
         ilike(users.firstName, term),
+        ilike(users.fullName, term),
         ilike(users.lastName, term),
         ilike(guests.firstName, term),
         ilike(guests.lastName, term)
@@ -76,6 +78,7 @@ export async function getAttendanceLog(
       userId: attendance.userId,
       guestId: attendance.guestId,
       userFirstName: users.firstName,
+      userFullName: users.fullName,
       userLastName: users.lastName,
       guestFirstName: guests.firstName,
       guestLastName: guests.lastName,
@@ -90,7 +93,7 @@ export async function getAttendanceLog(
   return rows.map((r) => {
     const isMember = r.userId != null;
     const name = isMember
-      ? `${r.userFirstName ?? ""} ${r.userLastName ?? ""}`.trim() || "—"
+      ? personName(r.userFirstName, r.userLastName, r.userFullName) || "—"
       : `${r.guestFirstName ?? ""} ${r.guestLastName ?? ""}`.trim() || "—";
     return {
       id: r.id,

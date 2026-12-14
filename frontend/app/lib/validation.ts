@@ -16,12 +16,12 @@ const optionalString = (max: number) =>
 
 export const CreateMemberSchema = z.object({
   firstName: nonEmptyString(100, "First name"),
-  lastName: nonEmptyString(100, "Last name"),
+  lastName: optionalString(100),
   phoneNumber: z
     .string()
     .min(7, "Phone number must be at least 7 characters")
     .max(20, "Phone number must be 20 characters or less")
-    .regex(/^[\d\s+\-()/]+$/, "Phone number contains invalid characters"),
+    .regex(/^[\d\s+\-()/]+$/, "Phone number contains invalid characters").optional().or(z.literal("")),
   email: z.string().email("Invalid email address").max(255).optional().or(z.literal("")),
   zoneId: z.string().uuid("Invalid zone"),
   address: optionalString(500),
@@ -49,7 +49,7 @@ export const CreateGuestSchema = z.object({
 
 export const UpdatePersonSchema = z.object({
   firstName: nonEmptyString(100, "First name"),
-  lastName: nonEmptyString(100, "Last name"),
+  lastName: optionalString(100),
   phoneNumber: z
     .string()
     .max(20)

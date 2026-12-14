@@ -63,27 +63,27 @@ export default function EditPersonForm({
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium" htmlFor="lastName">
-              Last name
+              Last name {person.role === "member" ? "(optional)" : ""}
             </label>
             <input
               id="lastName" name="lastName" autoComplete="family-name"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
-              required
+              required={person.role !== "member"}
             />
           </div>
 
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium" htmlFor="phone">
-              Phone {person.type === "guest" ? "(optional)" : ""}
+              Phone {person.type === "guest" || person.role === "member" ? "(optional)" : ""}
             </label>
             <input
               id="phone" name="phone" type="tel" autoComplete="tel"
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
-              required={person.type === "member"}
+              required={person.type === "member" && person.role !== "member"}
             />
           </div>
 

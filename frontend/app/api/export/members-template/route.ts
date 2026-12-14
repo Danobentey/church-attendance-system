@@ -1,4 +1,5 @@
 import { getProfile } from "@/app/lib/auth";
+import { MEMBER_CSV_HEADER } from "@/app/lib/member-import";
 
 export async function GET() {
   const profile = await getProfile();
@@ -9,7 +10,7 @@ export async function GET() {
     return new Response("Forbidden", { status: 403 });
   }
 
-  const header = "first_name,last_name,phone_number,email,zone_name\n";
+  const header = `${MEMBER_CSV_HEADER}\n`;
   return new Response(header, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

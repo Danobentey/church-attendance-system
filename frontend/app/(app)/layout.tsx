@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   const [todayEvents, config] = await Promise.all([getTodayEventsWithDefault(), getChurchConfig()]);
   const preferredEventId = await getPreferredEventIdForDate(todayEvents);
   const churchName = config?.churchName || "COC Ikeja";
-  const fullName = `${profile.firstName} ${profile.lastName}`;
+  const fullName = profile.fullName || `${profile.firstName} ${profile.lastName ?? ""}`.trim();
   const initials = `${profile.firstName?.[0] ?? ""}${profile.lastName?.[0] ?? ""}`.toUpperCase();
 
   return <SelectedServiceProvider initialOptions={todayEvents.map((event) => ({ id: event.id, name: event.name }))} initialSelectedId={preferredEventId}>

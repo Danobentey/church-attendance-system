@@ -167,10 +167,10 @@ function AddPersonFormInner({
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium" htmlFor="lastName">
-              Last name
+              Last name {type === "Member" ? "(optional)" : ""}
             </label>
             <input
-              id="lastName" name="lastName" autoComplete="family-name" required maxLength={100}
+              id="lastName" name="lastName" autoComplete="family-name" required={type === "Guest"} maxLength={100}
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
@@ -179,10 +179,10 @@ function AddPersonFormInner({
 
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium" htmlFor="phone">
-              Phone number {type === "Guest" ? "(optional)" : ""}
+              Phone number (optional)
             </label>
             <input
-              id="phone" name="phone" type="tel" autoComplete="tel" required={type === "Member"} maxLength={20}
+              id="phone" name="phone" type="tel" autoComplete="tel" maxLength={20}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"

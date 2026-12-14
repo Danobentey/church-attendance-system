@@ -22,7 +22,7 @@ export async function getCheckInMembers(): Promise<CheckInPerson[]> {
   const rows = await getMembers(profile, {});
   return rows.map((m) => ({
     id: m.id,
-    name: `${m.firstName} ${m.lastName}`.trim(),
+    name: m.fullName,
     phone: m.phoneNumber ?? undefined,
     status: "Member" as const,
     zoneId: m.zoneId ?? undefined,

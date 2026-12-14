@@ -9,7 +9,7 @@ export default async function ImportExportPage() {
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Data" title="Import & export" description="Bring your member records in or download your church data." />
 
-      <ImportExportContent canExportGuests={profile?.role !== "zonal_leader"} />
+      <ImportExportContent canExportGuests={profile?.role !== "zonal_leader"} canCreateZones={profile?.role === "admin"} />
     </div>
   );
 }

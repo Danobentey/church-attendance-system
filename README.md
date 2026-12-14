@@ -79,6 +79,8 @@ Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `backend/.env` before runnin
 
 ## Documentation
 
+- **[docs/MEMBER_IMPORT.md](docs/MEMBER_IMPORT.md)** — CSV columns, optional contacts, zone creation, duplicate handling, and import verification.
+
 - **[docs/UI.md](docs/UI.md)** — Shared visual styles, responsive navigation, forms, tables, and accessibility conventions.
 
 - **[docs/SERVICES.md](docs/SERVICES.md)** — Recurring schedules, dated services, attendance links, migration and tests.
