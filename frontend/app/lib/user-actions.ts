@@ -1,6 +1,7 @@
 "use server";
 
-import { eq, inArray, desc } from "drizzle-orm";
+import { and, eq, inArray, desc } from "drizzle-orm";
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { db } from "@/app/lib/db";
 import { users, zones } from "@/app/lib/db/schema";
@@ -36,6 +37,16 @@ export type UserListItem = {
 
 export type CreateUserResult = { ok: true; userId: string } | { ok: false; error: string };
 export type ActionResult = { ok: true } | { ok: false; error: string };
+
+async function isStaff(userId: string): Promise<boolean> {
+  if (!z.string().uuid().safeParse(userId).success) return false;
+  const [row] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.id, userId), inArray(users.role, ["admin", "secretariat", "zonal_leader"])))
+    .limit(1);
+  return !!row;
+}
 
 /**
  * Server Action: list all loginable users (admin, secretariat, zonal_leader).
@@ -168,6 +179,7 @@ export async function deactivateUserAction(userId: string): Promise<ActionResult
     if (!profile) return { ok: false, error: "You must be logged in." };
     if (profile.role !== "admin") return { ok: false, error: "Only admins can deactivate users." };
     if (userId === profile.id) return { ok: false, error: "You cannot deactivate your own account." };
+    if (!(await isStaff(userId))) return { ok: false, error: "User not found." };
 
     const supabase = createAdminClient();
     await supabase.auth.admin.signOut(userId, "others");
@@ -192,6 +204,7 @@ export async function reactivateUserAction(userId: string): Promise<ActionResult
     const profile = await getProfile();
     if (!profile) return { ok: false, error: "You must be logged in." };
     if (profile.role !== "admin") return { ok: false, error: "Only admins can reactivate users." };
+    if (!(await isStaff(userId))) return { ok: false, error: "User not found." };
 
     await db.update(users).set({ status: "active" }).where(eq(users.id, userId));
 

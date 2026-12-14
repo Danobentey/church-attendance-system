@@ -39,6 +39,7 @@ export default async function EditPersonPage({
         personId={personId}
         person={person}
         zoneOptions={zoneOptions}
+        canMoveZone={profile!.role !== "zonal_leader"}
       />
     </div>
   );
