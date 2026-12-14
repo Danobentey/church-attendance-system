@@ -17,7 +17,8 @@ export type CheckInPerson = {
  */
 export async function getCheckInMembers(): Promise<CheckInPerson[]> {
   const profile = await getProfile();
-  if (!profile) return [];
+  if (!profile || !["admin", "secretariat", "zonal_leader"].includes(profile.role)) return [];
+  if (profile.role === "zonal_leader" && !profile.zoneId) return [];
   const rows = await getMembers(profile, {});
   return rows.map((m) => ({
     id: m.id,
@@ -33,7 +34,8 @@ export async function getCheckInMembers(): Promise<CheckInPerson[]> {
  */
 export async function getCheckInGuests(): Promise<CheckInPerson[]> {
   const profile = await getProfile();
-  if (!profile) return [];
+  if (!profile || !["admin", "secretariat", "zonal_leader"].includes(profile.role)) return [];
+  if (profile.role === "zonal_leader" && !profile.zoneId) return [];
   const rows = await db
     .select({
       id: guests.id,

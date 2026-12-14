@@ -1,27 +1,22 @@
+import PageHeader, { secondaryButton } from "../../_components/ui/PageHeader";
+import { getProfile } from "@/app/lib/auth";
+import { churchDate } from "@/app/lib/church-date";
+import OneOffServiceForm from "./OneOffServiceForm";
 import Link from "next/link";
 import ServiceCards from "./service-cards";
 
-export default function ServiceTodayPage() {
+export default async function ServiceTodayPage() {
+  const profile = await getProfile();
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Today's Services</h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Select a service to record attendance against.
-          </p>
-        </div>
-        <Link
-          href="/settings/services-setup"
-          className="h-10 rounded-md border border-zinc-200 bg-white px-4 text-center text-sm font-semibold leading-10 hover:bg-zinc-50"
-        >
-          Manage recurring services
-        </Link>
-      </div>
+      <PageHeader eyebrow="Service" title="Today’s services" description="Choose the service you’re recording attendance for." actions={<Link href="/settings/services-setup" className={secondaryButton}>Recurring schedules</Link>} />
 
       <div className="rounded-xl border border-zinc-200 bg-white p-5">
         <ServiceCards />
       </div>
+      {profile?.role === "admin" && <details className="surface"><summary className="cursor-pointer px-5 py-4 text-sm font-semibold">Add a one-off service</summary><OneOffServiceForm today={churchDate()} /></details>}
     </div>
   );
 }
+
+export const metadata = { title: "Today’s services | Church Attendance" };

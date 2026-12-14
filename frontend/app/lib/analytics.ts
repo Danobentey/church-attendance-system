@@ -1,3 +1,4 @@
+import { churchDate } from "@/app/lib/church-date";
 import { and, eq, gte, isNotNull, lte, sql } from "drizzle-orm";
 import { db } from "@/app/lib/db";
 import { attendance, events, users } from "@/app/lib/db/schema";
@@ -8,7 +9,7 @@ type Profile = Awaited<ReturnType<typeof getProfile>>;
 export type DateRangeKey = "4weeks" | "3months" | "ytd";
 
 function getDateRange(range: DateRangeKey): { from: string; to: string; prevFrom: string; prevTo: string } {
-  const to = new Date();
+  const to = new Date(`${churchDate()}T12:00:00Z`);
   const toIso = to.toISOString().slice(0, 10);
   let from: Date;
   let prevFrom: Date;
@@ -16,23 +17,23 @@ function getDateRange(range: DateRangeKey): { from: string; to: string; prevFrom
 
   if (range === "4weeks") {
     from = new Date(to);
-    from.setDate(from.getDate() - 28);
+    from.setUTCDate(from.getUTCDate() - 28);
     prevTo = new Date(from);
-    prevTo.setDate(prevTo.getDate() - 1);
+    prevTo.setUTCDate(prevTo.getUTCDate() - 1);
     prevFrom = new Date(prevTo);
-    prevFrom.setDate(prevFrom.getDate() - 28);
+    prevFrom.setUTCDate(prevFrom.getUTCDate() - 28);
   } else if (range === "3months") {
     from = new Date(to);
-    from.setMonth(from.getMonth() - 3);
+    from.setUTCMonth(from.getUTCMonth() - 3);
     prevTo = new Date(from);
-    prevTo.setDate(prevTo.getDate() - 1);
+    prevTo.setUTCDate(prevTo.getUTCDate() - 1);
     prevFrom = new Date(prevTo);
-    prevFrom.setMonth(prevFrom.getMonth() - 3);
+    prevFrom.setUTCMonth(prevFrom.getUTCMonth() - 3);
   } else {
-    from = new Date(to.getFullYear(), 0, 1);
+    from = new Date(Date.UTC(to.getUTCFullYear(), 0, 1, 12));
     prevTo = new Date(from);
-    prevTo.setDate(prevTo.getDate() - 1);
-    prevFrom = new Date(prevTo.getFullYear(), 0, 1);
+    prevTo.setUTCDate(prevTo.getUTCDate() - 1);
+    prevFrom = new Date(Date.UTC(prevTo.getUTCFullYear(), 0, 1, 12));
   }
 
   return {

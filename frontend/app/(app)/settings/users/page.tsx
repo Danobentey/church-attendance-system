@@ -35,3 +35,5 @@ export default async function UserManagementPage() {
     </div>
   );
 }
+
+export const metadata = { title: "User management | Church Attendance" };

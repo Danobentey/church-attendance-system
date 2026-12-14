@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { updateChurchConfig } from "@/app/lib/settings";
 import type { ChurchConfigRow } from "@/app/lib/settings";
@@ -9,6 +10,7 @@ type ChurchProfileFormProps = {
 };
 
 export default function ChurchProfileForm({ initialConfig }: ChurchProfileFormProps) {
+  const router = useRouter();
   const [churchName, setChurchName] = useState(initialConfig?.churchName ?? "");
   const [address, setAddress] = useState(initialConfig?.address ?? "");
   const [contactInfo, setContactInfo] = useState(initialConfig?.contactInfo ?? "");
@@ -20,23 +22,29 @@ export default function ChurchProfileForm({ initialConfig }: ChurchProfileFormPr
     e.preventDefault();
     setMessage(null);
     setSaving(true);
-    const result = await updateChurchConfig({
-      churchName: churchName.trim() || null,
-      address: address.trim() || null,
-      contactInfo: contactInfo.trim() || null,
-      logoUrl: logoUrl.trim() || null,
-    });
-    setSaving(false);
-    if (result.ok) {
-      setMessage({ type: "success", text: "Saved." });
-    } else {
-      setMessage({ type: "error", text: result.error });
+    try {
+      const result = await updateChurchConfig({
+        churchName: churchName.trim() || null,
+        address: address.trim() || null,
+        contactInfo: contactInfo.trim() || null,
+        logoUrl: logoUrl.trim() || null,
+      });
+      if (result.ok) {
+        setMessage({ type: "success", text: "Church details saved." });
+        router.refresh();
+      } else {
+        setMessage({ type: "error", text: result.error });
+      }
+    } catch {
+      setMessage({ type: "error", text: "Could not save your changes. Please try again." });
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4">
-      <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
+    <div className="surface max-w-3xl p-5 sm:p-7">
+      <form onSubmit={handleSubmit} className="grid gap-5 sm:grid-cols-2">
         <div className="flex flex-col gap-1 sm:col-span-2">
           <label className="text-sm font-medium" htmlFor="name">
             Church name
@@ -100,7 +108,7 @@ export default function ChurchProfileForm({ initialConfig }: ChurchProfileFormPr
 
         {message && (
           <div
-            role="alert"
+            role={message.type === "error" ? "alert" : "status"}
             className={`sm:col-span-2 rounded-md border px-3 py-2 text-sm ${
               message.type === "success"
                 ? "border-green-200 bg-green-50 text-green-700"

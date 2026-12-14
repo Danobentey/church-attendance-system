@@ -3,7 +3,6 @@
 import { randomUUID } from "crypto";
 import { db } from "@/app/lib/db";
 import { users, zones } from "@/app/lib/db/schema";
-import { eq } from "drizzle-orm";
 import { getProfile } from "@/app/lib/auth";
 import { generateZoneIdentifier } from "@/app/lib/zone-identifier";
 import { MAX_CSV_BYTES } from "@/app/lib/validation";

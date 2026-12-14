@@ -3,10 +3,10 @@
 import {
   createContext,
   useContext,
-  useEffect,
+  useSyncExternalStore,
   useMemo,
-  useState,
 } from "react";
+import { resolveServiceId } from "@/app/lib/service-selection";
 
 export type ServiceOption = {
   id: string;
@@ -15,15 +15,23 @@ export type ServiceOption = {
 };
 
 const storageKey = "ca_selected_service";
-
-/** Fallback when no events are loaded from the server (e.g. before first load). */
-export const serviceOptions: ServiceOption[] = [
-  { id: "sunday-0800", name: "Sunday Service", time: "08:00" },
-  { id: "sunday-1030", name: "Sunday Service", time: "10:30" },
-  { id: "youth-class", name: "Youth Class" },
-  { id: "bible-study", name: "Bible Study" },
-  { id: "special", name: "Special" },
-];
+const changeEvent = "ca-service-selected";
+let memorySelection = "";
+function readSelection() {
+  try { return sessionStorage.getItem(storageKey) ?? memorySelection; }
+  catch { return memorySelection; }
+}
+function subscribeSelection(callback: () => void) {
+  window.addEventListener(changeEvent, callback);
+  window.addEventListener("storage", callback);
+  return () => { window.removeEventListener(changeEvent, callback); window.removeEventListener("storage", callback); };
+}
+function setSelectedServiceId(id: string) {
+  memorySelection = id;
+  try { sessionStorage.setItem(storageKey, id); } catch { /* Keep in memory when storage is unavailable. */ }
+  window.dispatchEvent(new Event(changeEvent));
+}
+const serverSelection = () => "";
 
 type SelectedServiceState = {
   selectedServiceId: string;
@@ -47,49 +55,9 @@ export function SelectedServiceProvider({
   initialOptions,
   initialSelectedId,
 }: SelectedServiceProviderProps) {
-  const options =
-    initialOptions !== undefined && initialOptions !== null
-      ? initialOptions
-      : serviceOptions;
-  const defaultId = options[0]?.id ?? "";
-  const autoSelectId =
-    initialSelectedId &&
-    options.some((o) => o.id === initialSelectedId)
-      ? initialSelectedId
-      : null;
-
-  const [selectedServiceId, setSelectedServiceId] = useState(() => {
-    if (autoSelectId) return autoSelectId;
-    try {
-      const stored = sessionStorage.getItem(storageKey);
-      if (stored && options.some((o) => o.id === stored)) return stored;
-      return defaultId;
-    } catch {
-      return defaultId;
-    }
-  });
-
-  // When server sends a new preferred id, sync during render (not in an effect)
-  // to avoid the "setState inside useEffect" cascading render warning.
-  const [prevAutoSelectId, setPrevAutoSelectId] = useState(autoSelectId);
-  if (prevAutoSelectId !== autoSelectId && autoSelectId) {
-    setPrevAutoSelectId(autoSelectId);
-    setSelectedServiceId(autoSelectId);
-  }
-
-  // When initialOptions change (e.g. after nav), ensure selected id is in the new list
-  const resolvedSelectedId = useMemo(() => {
-    if (options.some((o) => o.id === selectedServiceId)) return selectedServiceId;
-    return defaultId;
-  }, [options, selectedServiceId, defaultId]);
-
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(storageKey, resolvedSelectedId);
-    } catch {
-      // ignore
-    }
-  }, [resolvedSelectedId]);
+  const options = useMemo(() => initialOptions ?? [], [initialOptions]);
+  const remembered = useSyncExternalStore(subscribeSelection, readSelection, serverSelection);
+  const resolvedSelectedId = resolveServiceId(options, remembered, initialSelectedId);
 
   const selectedService = useMemo(() => {
     return options.find((o) => o.id === resolvedSelectedId) ?? options[0] ?? null;

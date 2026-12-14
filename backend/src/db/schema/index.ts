@@ -6,3 +6,4 @@ export * from "./guests";
 export * from "./attendance";
 export * from "./church_config";
 export * from "./audit_log";
+export * from "./recurring_services";

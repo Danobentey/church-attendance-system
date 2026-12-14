@@ -1,76 +1,35 @@
 "use server";
 
-import { db } from "@/app/lib/db";
-import { attendance, zones } from "@/app/lib/db/schema";
-import { getProfile } from "@/app/lib/auth";
-import { logAuditEvent } from "@/app/lib/audit";
-import type { CheckInPerson } from "@/app/lib/check-in";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "./db";
+import { attendance } from "./db/schema";
+import { getProfile } from "./auth";
+import { logAuditEvent } from "./audit";
+import { recordAttendanceForProfile } from "./attendance-store";
+import type { AttendanceResult } from "./attendance-store";
+import type { CheckInPerson } from "./check-in";
 
-export type RecordAttendanceResult =
-  | { ok: true }
-  | { ok: false; error: string };
+export type RecordAttendanceResult = AttendanceResult;
 
-/**
- * Records attendance for one person at the selected event.
- * Member: uses person.id as userId and person.zoneId. Guest: uses person.id as guestId and recorder's zone.
- */
-export async function recordAttendance(
-  eventId: string,
-  person: CheckInPerson
-): Promise<RecordAttendanceResult> {
+export async function recordAttendance(eventId: string, person: CheckInPerson, guestZoneId?: string): Promise<RecordAttendanceResult> {
   const profile = await getProfile();
-  if (!profile) {
-    return { ok: false, error: "Not authenticated." };
-  }
-  if (!eventId) {
-    return { ok: false, error: "No service selected." };
-  }
-
-  let zoneId: string;
-  let userId: string | null = null;
-  let guestId: string | null = null;
-
-  if (person.status === "Member") {
-    if (!person.zoneId) {
-      return { ok: false, error: "Member zone is required." };
-    }
-    zoneId = person.zoneId;
-    userId = person.id;
-  } else {
-    zoneId = profile.zoneId ?? (await getFirstZoneId()) ?? "";
-    if (!zoneId) {
-      return { ok: false, error: "Zone required for guest check-in." };
-    }
-    guestId = person.id;
-  }
-
+  if (!profile) return { ok: false, error: "Not authenticated." };
   try {
-    await db.insert(attendance).values({
-      eventId,
-      userId: userId ?? undefined,
-      guestId: guestId ?? undefined,
-      zoneId,
-      recordedBy: profile.id,
-    });
-    await logAuditEvent(profile.id, "check_in", {
-      targetType: person.status === "Member" ? "member" : "guest",
-      targetId: person.id,
-    });
-    return { ok: true };
-  } catch (e) {
-    const err = e as { code?: string };
-    if (err?.code === "23505") {
-      return { ok: false, error: "Already checked in for this service." };
-    }
-    const msg = e instanceof Error ? e.message : "Failed to record attendance.";
-    return { ok: false, error: msg };
+    const result = await recordAttendanceForProfile(db, profile, eventId, person, guestZoneId);
+    if (result.ok) await logAuditEvent(profile.id, "check_in", { targetType: person.status === "Member" ? "member" : "guest", targetId: person.id });
+    return result;
+  } catch (error) {
+    console.error("Recording attendance failed", error);
+    return { ok: false, error: "Could not record attendance. Please try again." };
   }
 }
 
-async function getFirstZoneId(): Promise<string | null> {
-  const [row] = await db
-    .select({ id: zones.id })
-    .from(zones)
-    .limit(1);
-  return row?.id ?? null;
+export async function getCheckedInPeople(eventId: string): Promise<string[]> {
+  const profile = await getProfile();
+  if (!profile || !["admin", "secretariat", "zonal_leader"].includes(profile.role) || !z.string().uuid().safeParse(eventId).success) return [];
+  if (profile.role === "zonal_leader" && !profile.zoneId) return [];
+  const rows = await db.select({ userId: attendance.userId, guestId: attendance.guestId }).from(attendance)
+    .where(and(eq(attendance.eventId, eventId), profile.role === "zonal_leader" ? eq(attendance.zoneId, profile.zoneId!) : undefined));
+  return rows.map((r) => r.userId ? `Member-${r.userId}` : `Guest-${r.guestId}`);
 }

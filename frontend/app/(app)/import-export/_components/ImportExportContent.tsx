@@ -37,7 +37,7 @@ export default function ImportExportContent() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="rounded-xl border border-zinc-200 bg-white p-4">
-        <div className="text-sm font-semibold">Import members</div>
+        <h2 className="text-base font-semibold">Import members</h2>
         <div className="mt-1 text-sm text-zinc-600">
           Upload a CSV with columns: first_name, last_name, phone_number, email, zone_name.
         </div>
@@ -50,13 +50,15 @@ export default function ImportExportContent() {
             Download template
           </a>
 
-          <input
+          <label htmlFor="members-csv" className="field-label">Member CSV file</label>
+          <input id="members-csv" aria-describedby="import-file-help"
             ref={fileInputRef}
             type="file"
             accept=".csv"
             className="rounded-md border border-zinc-300 bg-white p-2 text-sm"
           />
 
+          <p id="import-file-help" className="field-help">Use the template to match the required columns. Maximum file size: 500 KB.</p>
           <button
             type="button"
             onClick={handleImport}
@@ -98,7 +100,7 @@ export default function ImportExportContent() {
       </div>
 
       <div className="rounded-xl border border-zinc-200 bg-white p-4">
-        <div className="text-sm font-semibold">Export</div>
+        <h2 className="text-base font-semibold">Export records</h2>
         <div className="mt-1 text-sm text-zinc-600">
           Download data as CSV.
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader from "../../_components/ui/PageHeader";
 import Link from "next/link";
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -22,10 +23,7 @@ function CheckInConfirmationContent() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Confirmation</h1>
-        <p className="mt-1 text-sm text-zinc-600">Check-in result</p>
-      </div>
+      <PageHeader eyebrow="Attendance" title="Check-in complete" description="Attendance has been recorded for the selected service." />
 
       <div className="rounded-xl border border-zinc-200 bg-white p-6">
         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-green-700">

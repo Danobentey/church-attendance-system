@@ -1,28 +1,13 @@
 "use client";
-
 import { useSelectedService } from "../selected-service";
+import { CalendarDays } from "lucide-react";
 
 export default function ServiceSelect() {
-  const { options, selectedServiceId, setSelectedServiceId } =
-    useSelectedService();
-
-  return (
-    <select
-      value={selectedServiceId || ""}
-      onChange={(e) => setSelectedServiceId(e.target.value)}
-      className="h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm"
-      aria-label="Selected service"
-    >
-      {options.length === 0 ? (
-        <option value="">No service today</option>
-      ) : (
-        options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.name}
-            {o.time ? ` (${o.time})` : ""}
-          </option>
-        ))
-      )}
+  const { options, selectedServiceId, setSelectedServiceId } = useSelectedService();
+  return <div className="flex min-w-0 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-2.5 sm:px-3">
+    <CalendarDays size={16} aria-hidden="true" className="hidden shrink-0 text-accent sm:block" />
+    <select id="current-service" value={selectedServiceId || ""} onChange={(event) => setSelectedServiceId(event.target.value)} className="min-h-11 w-full min-w-0 max-w-44 truncate bg-transparent pr-1 text-sm text-zinc-800 sm:max-w-56" aria-label="Today's selected service">
+      {!options.length ? <option value="">No service today</option> : options.map((option) => <option key={option.id} value={option.id}>{option.name}{option.time ? ` (${option.time})` : ""}</option>)}
     </select>
-  );
+  </div>;
 }

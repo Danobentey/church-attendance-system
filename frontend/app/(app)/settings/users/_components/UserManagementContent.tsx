@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader, { primaryButton } from "../../../_components/ui/PageHeader";
 import { useState } from "react";
 import {
   UserPlus,
@@ -13,7 +14,6 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  MoreVertical,
   UserX,
   UserCheck,
 } from "lucide-react";
@@ -57,7 +57,6 @@ function formatDate(iso: string | null): string {
 export function UserManagementContent({ users: initialUsers, zoneOptions, currentUserId }: Props) {
   const [users, setUsers] = useState<UserListItem[]>(initialUsers);
   const [showForm, setShowForm] = useState(false);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   // Form state
   const [firstName, setFirstName] = useState("");
@@ -131,7 +130,6 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
   async function handleDeactivate(userId: string) {
     setActionError(null);
     setActionPending(userId);
-    setOpenMenuId(null);
     try {
       const res = await deactivateUserAction(userId);
       if (res.ok) {
@@ -149,7 +147,6 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
   async function handleReactivate(userId: string) {
     setActionError(null);
     setActionPending(userId);
-    setOpenMenuId(null);
     try {
       const res = await reactivateUserAction(userId);
       if (res.ok) {
@@ -167,44 +164,26 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="text-xs text-zinc-500">Settings</div>
-          <h1 className="text-2xl font-semibold tracking-tight">User Management</h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            Create and manage system users — admins, secretariats, and zonal leaders.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setShowForm((v) => !v);
-            setFormResult(null);
-          }}
-          className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-700"
-        >
-          <UserPlus className="h-4 w-4" />
-          {showForm ? "Cancel" : "Add User"}
-        </button>
-      </div>
+      <PageHeader eyebrow="Settings" title="User management" description="Manage staff accounts, roles, and assigned zones." actions={<button type="button" className={primaryButton} aria-expanded={showForm} aria-controls="new-staff-form" onClick={() => { setShowForm((current) => !current); setFormResult(null); }}><UserPlus size={16} aria-hidden="true" />{showForm ? "Close form" : "Add staff user"}</button>} />
 
       {/* Create User Form */}
       {showForm && (
         <div className="rounded-xl border border-zinc-200 bg-white shadow-sm">
           <div className="border-b border-zinc-100 px-5 py-4">
-            <h2 className="text-sm font-semibold text-zinc-900">New Loginable User</h2>
+            <h2 className="text-sm font-semibold text-zinc-900">New staff account</h2>
             <p className="mt-0.5 text-xs text-zinc-500">
               This user will receive login credentials and can access the system.
             </p>
           </div>
 
-          <div className="grid gap-4 p-5 sm:grid-cols-2">
+          <form id="new-staff-form" aria-label="New staff account" onSubmit={(event) => { event.preventDefault(); void handleCreateUser(); }} className="grid gap-5 p-5 sm:grid-cols-2">
             {/* First name */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label htmlFor="staff-firstName" className="text-sm font-medium text-zinc-700">
                 First name <span className="text-red-500">*</span>
               </label>
               <input
+                id="staff-firstName" name="firstName" required autoComplete="given-name" maxLength={100}
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 placeholder="e.g. John"
@@ -214,10 +193,11 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
 
             {/* Last name */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label htmlFor="staff-lastName" className="text-sm font-medium text-zinc-700">
                 Last name <span className="text-red-500">*</span>
               </label>
               <input
+                id="staff-lastName" name="lastName" required autoComplete="family-name" maxLength={100}
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 placeholder="e.g. Doe"
@@ -227,14 +207,15 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
 
             {/* Email */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label htmlFor="staff-email" className="text-sm font-medium text-zinc-700">
                 Email <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <input
                   type="email"
-                  value={email}
+                  id="staff-email" name="email" required autoComplete="email"
+                value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="john@church.org"
                   className="h-10 w-full rounded-lg border border-zinc-300 pl-9 pr-3 text-sm outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
@@ -244,14 +225,15 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
 
             {/* Phone */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label htmlFor="staff-phoneNumber" className="text-sm font-medium text-zinc-700">
                 Phone number <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <input
                   type="tel"
-                  value={phoneNumber}
+                  id="staff-phoneNumber" name="phoneNumber" required autoComplete="tel" maxLength={20}
+                value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="080xxxxxxxx"
                   className="h-10 w-full rounded-lg border border-zinc-300 pl-9 pr-3 text-sm outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
@@ -261,13 +243,14 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
 
             {/* Password */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label htmlFor="staff-password" className="text-sm font-medium text-zinc-700">
                 Password <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
-                  value={password}
+                  id="staff-password" name="password" required minLength={8} autoComplete="new-password"
+                value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min. 8 characters"
                   className="h-10 w-full rounded-lg border border-zinc-300 px-3 pr-10 text-sm outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
@@ -275,6 +258,7 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -284,13 +268,14 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
 
             {/* Role */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label htmlFor="staff-role" className="text-sm font-medium text-zinc-700">
                 Role <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <ShieldCheck className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <select
-                  value={role}
+                  id="staff-role" name="role" required
+                value={role}
                   onChange={(e) => setRole(e.target.value as LoginableRole)}
                   className="h-10 w-full appearance-none rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
                 >
@@ -303,7 +288,7 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
 
             {/* Zone — only relevant for zonal_leader */}
             <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label htmlFor="staff-zoneId" className="text-sm font-medium text-zinc-700">
                 Zone{" "}
                 {role === "zonal_leader" ? (
                   <span className="text-red-500">*</span>
@@ -314,7 +299,8 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
               <div className="relative">
                 <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <select
-                  value={zoneId}
+                  id="staff-zoneId" name="zoneId" required={role === "zonal_leader"}
+                value={zoneId}
                   onChange={(e) => setZoneId(e.target.value)}
                   className="h-10 w-full appearance-none rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
                 >
@@ -331,8 +317,7 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
             {/* Submit */}
             <div className="sm:col-span-2">
               <button
-                type="button"
-                onClick={handleCreateUser}
+                type="submit"
                 disabled={pending}
                 className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-700 disabled:opacity-50"
               >
@@ -367,7 +352,7 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
                 {formResult.message}
               </div>
             )}
-          </div>
+          </form>
         </div>
       )}
 
@@ -398,7 +383,7 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
           <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
             <Users className="h-8 w-8 text-zinc-300" />
             <p className="text-sm font-medium text-zinc-500">No users yet</p>
-            <p className="text-xs text-zinc-400">Click "Add User" to create your first system user.</p>
+            <p className="text-xs text-zinc-400">Use Add staff user to create your first staff account.</p>
           </div>
         ) : (
           <div className="divide-y divide-zinc-100">
@@ -411,8 +396,8 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
               return (
                 <div
                   key={user.id}
-                  className={`group relative flex items-center gap-4 px-5 py-4 transition-colors ${
-                    isInactive ? "bg-zinc-50 opacity-70" : "hover:bg-zinc-50/50"
+                  className={`group relative flex flex-wrap items-center gap-4 px-5 py-4 transition-colors ${
+                    isInactive ? "bg-zinc-50" : "hover:bg-zinc-50/50"
                   }`}
                 >
                   {/* Avatar */}
@@ -472,53 +457,9 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
                     </div>
                   </div>
 
-                  {/* Actions menu */}
-                  {!isCurrentUser && (
-                    <div className="relative shrink-0">
-                      {isProcessing ? (
-                        <span className="flex h-8 w-8 items-center justify-center">
-                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent" />
-                        </span>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setOpenMenuId((id) => (id === user.id ? null : user.id))
-                            }
-                            className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700"
-                            aria-label="Actions"
-                          >
-                            <MoreVertical className="h-4 w-4" />
-                          </button>
-
-                          {openMenuId === user.id && (
-                            <div className="absolute right-0 top-9 z-10 min-w-[160px] rounded-lg border border-zinc-200 bg-white py-1 shadow-lg">
-                              {isInactive ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleReactivate(user.id)}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-emerald-700 hover:bg-emerald-50"
-                                >
-                                  <UserCheck className="h-4 w-4" />
-                                  Reactivate
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeactivate(user.id)}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
-                                >
-                                  <UserX className="h-4 w-4" />
-                                  Deactivate
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  )}
+                  {!isCurrentUser && <button type="button" disabled={isProcessing} onClick={() => isInactive ? handleReactivate(user.id) : handleDeactivate(user.id)} className={`ui-button shrink-0 ${isInactive ? "ui-button-secondary text-emerald-800" : "border-red-200 bg-white text-red-700 hover:bg-red-50"}`}>
+                    {isInactive ? <UserCheck size={16} aria-hidden="true" /> : <UserX size={16} aria-hidden="true" />}{isProcessing ? "Updating…" : isInactive ? "Reactivate" : "Deactivate"}<span className="sr-only"> {user.firstName} {user.lastName}</span>
+                  </button>}
                 </div>
               );
             })}
@@ -526,13 +467,7 @@ export function UserManagementContent({ users: initialUsers, zoneOptions, curren
         )}
       </div>
 
-      {/* Click outside to close menu */}
-      {openMenuId && (
-        <div
-          className="fixed inset-0 z-[5]"
-          onClick={() => setOpenMenuId(null)}
-        />
-      )}
+
     </div>
   );
 }

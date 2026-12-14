@@ -1,0 +1,42 @@
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import type { db } from "./db";
+import { attendance, events, guests, users, zones } from "./db/schema";
+import { churchDate } from "./church-date";
+import type { CheckInPerson } from "./check-in";
+
+export type Recorder = { id: string; role: string; zoneId: string | null };
+export type AttendanceResult = { ok: true } | { ok: false; error: string };
+type AttendanceDatabase = Pick<typeof db, "select" | "insert">;
+
+export async function recordAttendanceForProfile(database: AttendanceDatabase, profile: Recorder, eventId: string, person: CheckInPerson, guestZoneId?: string): Promise<AttendanceResult> {
+  if (!["admin", "secretariat", "zonal_leader"].includes(profile.role)) return { ok: false, error: "You cannot record attendance." };
+  if (!z.string().uuid().safeParse(eventId).success || !z.string().uuid().safeParse(person.id).success || !["Member", "Guest"].includes(person.status)) {
+    return { ok: false, error: "Invalid service or person." };
+  }
+  if (profile.role === "zonal_leader" && !profile.zoneId) return { ok: false, error: "You need an assigned zone." };
+  const [event] = await database.select({ id: events.id }).from(events).where(and(eq(events.id, eventId), eq(events.date, churchDate()))).limit(1);
+  if (!event) return { ok: false, error: "Select a service for today. Refresh the page if the date has changed." };
+  let zoneId: string | null;
+  if (person.status === "Member") {
+    const [member] = await database.select().from(users).where(eq(users.id, person.id)).limit(1);
+    if (!member || member.status !== "active" || member.role !== "member") return { ok: false, error: "Active member not found." };
+    zoneId = member.zoneId;
+    if (!zoneId) return { ok: false, error: "Assign the member to a zone first." };
+    if (profile.role === "zonal_leader" && profile.zoneId !== zoneId) return { ok: false, error: "You can only check in members of your zone." };
+  } else {
+    const [guest] = await database.select({ id: guests.id }).from(guests).where(eq(guests.id, person.id)).limit(1);
+    if (!guest) return { ok: false, error: "Guest not found." };
+    zoneId = profile.role === "zonal_leader" ? profile.zoneId : (guestZoneId || profile.zoneId);
+    if (!zoneId || !z.string().uuid().safeParse(zoneId).success) return { ok: false, error: "Select a recording zone for the guest." };
+    if (profile.role === "zonal_leader" && guestZoneId && guestZoneId !== profile.zoneId) return { ok: false, error: "You can only record guests in your zone." };
+    const [zone] = await database.select({ id: zones.id }).from(zones).where(eq(zones.id, zoneId)).limit(1);
+    if (!zone) return { ok: false, error: "Recording zone not found." };
+  }
+  const inserted = await database.insert(attendance).values({ eventId,
+    userId: person.status === "Member" ? person.id : null,
+    guestId: person.status === "Guest" ? person.id : null,
+    zoneId, recordedBy: profile.id,
+  }).onConflictDoNothing().returning({ id: attendance.id });
+  return inserted.length ? { ok: true } : { ok: false, error: "Already checked in for this service." };
+}

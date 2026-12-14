@@ -1,3 +1,5 @@
+import PageHeader from "../_components/ui/PageHeader";
+import { churchDate, shiftDate } from "@/app/lib/church-date";
 import { getProfile } from "@/app/lib/auth";
 import {
   getWeeklyAttendanceReport,
@@ -7,10 +9,10 @@ import {
 import ReportsContent from "./_components/ReportsContent";
 
 function getWeekStart(d: Date): string {
-  const day = d.getDay();
-  const diff = d.getDate() - day;
+  const day = d.getUTCDay();
+  const diff = d.getUTCDate() - day;
   const monday = new Date(d);
-  monday.setDate(diff);
+  monday.setUTCDate(diff);
   return monday.toISOString().slice(0, 10);
 }
 
@@ -27,12 +29,10 @@ export default async function ReportsPage({ searchParams }: Props) {
   const params = await searchParams;
   const profile = await getProfile();
 
-  const defaultWeekStart = getWeekStart(new Date());
-  const defaultMonth = new Date().toISOString().slice(0, 7);
-  const today = new Date().toISOString().slice(0, 10);
-  const monthAgo = new Date();
-  monthAgo.setDate(monthAgo.getDate() - 30);
-  const defaultDeptFrom = monthAgo.toISOString().slice(0, 10);
+  const defaultWeekStart = getWeekStart(new Date(`${churchDate()}T12:00:00Z`));
+  const defaultMonth = churchDate().slice(0, 7);
+  const today = churchDate();
+  const defaultDeptFrom = shiftDate(churchDate(), -30);
 
   const weeklyWeek = params.weeklyWeek ?? defaultWeekStart;
   const monthlyMonth = params.monthlyMonth ?? defaultMonth;
@@ -49,12 +49,7 @@ export default async function ReportsPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Reports</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Formal summaries for leadership.
-        </p>
-      </div>
+      <PageHeader eyebrow="Insights" title="Reports" description="Generate clear summaries for church leadership." />
 
       <ReportsContent
         weeklyWeek={weeklyWeek}
@@ -72,3 +67,5 @@ export default async function ReportsPage({ searchParams }: Props) {
     </div>
   );
 }
+
+export const metadata = { title: "Reports | Church Attendance" };

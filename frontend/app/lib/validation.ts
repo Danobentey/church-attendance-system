@@ -131,3 +131,12 @@ export function formatZodError(error: z.ZodError): string {
   if (issues.length === 0) return "Validation failed.";
   return issues.map((i) => i.message).join(". ");
 }
+
+export const RecurringServiceSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1, "Service name is required").max(200),
+  category: z.enum(["church_service", "seminar", "lecture", "other"]),
+  weekdays: z.array(z.number().int().min(0).max(6)).min(1, "Select at least one weekday").max(7)
+    .transform((days) => [...new Set(days)].sort()),
+  active: z.boolean(),
+});

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import PageHeader, { secondaryButton } from "../../../_components/ui/PageHeader";
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -94,6 +96,8 @@ function AddPersonFormInner({
           setAddress("");
         }
       }
+    } catch {
+      setResult({ ok: false, error: "Could not save this person. Please try again." });
     } finally {
       setPending(false);
     }
@@ -119,18 +123,14 @@ function AddPersonFormInner({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Add New Member / Guest</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Register people into the church database.
-        </p>
-      </div>
+      <PageHeader eyebrow="People" title="Add a person" description="Welcome a new member or guest into your church records." actions={<Link href="/members" className={secondaryButton}>Back to members</Link>} />
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-4">
-        <div className="flex items-center gap-2">
+      <div className="surface max-w-3xl p-5 sm:p-7">
+        <div className="inline-flex gap-1 rounded-xl bg-zinc-100 p-1" role="group" aria-label="Person type">
           <button
             type="button"
             onClick={() => setType("Member")}
+            aria-pressed={type === "Member"}
             className={`h-9 rounded-md px-3 text-sm font-semibold ${
               type === "Member"
                 ? "bg-zinc-900 text-white"
@@ -142,6 +142,7 @@ function AddPersonFormInner({
           <button
             type="button"
             onClick={() => setType("Guest")}
+            aria-pressed={type === "Guest"}
             className={`h-9 rounded-md px-3 text-sm font-semibold ${
               type === "Guest"
                 ? "bg-zinc-900 text-white"
@@ -152,13 +153,13 @@ function AddPersonFormInner({
           </button>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <form onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }} aria-label="New person details" className="mt-6 grid gap-5 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium" htmlFor="firstName">
               First name
             </label>
             <input
-              id="firstName"
+              id="firstName" name="firstName" autoComplete="given-name" required maxLength={100}
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
@@ -169,7 +170,7 @@ function AddPersonFormInner({
               Last name
             </label>
             <input
-              id="lastName"
+              id="lastName" name="lastName" autoComplete="family-name" required maxLength={100}
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
@@ -181,7 +182,7 @@ function AddPersonFormInner({
               Phone number {type === "Guest" ? "(optional)" : ""}
             </label>
             <input
-              id="phone"
+              id="phone" name="phone" type="tel" autoComplete="tel" required={type === "Member"} maxLength={20}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
@@ -193,7 +194,7 @@ function AddPersonFormInner({
               Email (optional)
             </label>
             <input
-              id="email"
+              id="email" name="email" autoComplete="email" maxLength={255}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -204,10 +205,10 @@ function AddPersonFormInner({
           {type === "Member" ? (
             <div className="flex flex-col gap-2 sm:col-span-2">
               <label className="text-sm font-medium" htmlFor="zone">
-                Department / Unit (Zone) <span className="text-red-600">*</span>
+                Zone <span className="text-red-600">*</span>
               </label>
               <select
-                id="zone"
+                id="zone" name="zone" required
                 value={zoneId}
                 onChange={(e) => setZoneId(e.target.value)}
                 className="h-10 rounded-md border border-zinc-300 bg-white px-3 text-sm"
@@ -229,13 +230,13 @@ function AddPersonFormInner({
                     New zone
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <input
+                    <div><label htmlFor="new-zone-name" className="field-label">Zone name</label><input id="new-zone-name"
                       value={newZoneName}
                       onChange={(e) => setNewZoneName(e.target.value)}
-                      placeholder="Zone name (e.g. Egbeda)"
-                      className="h-10 rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-zinc-900"
-                    />
-                    <input
+                      placeholder="e.g. Egbeda"
+                      className="h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm"
+                    /></div>
+                    <div><label htmlFor="new-zone-code" className="field-label">Abbreviation</label><input id="new-zone-code"
                       value={newZoneAbbreviation}
                       onChange={(e) =>
                         setNewZoneAbbreviation(e.target.value.toUpperCase())
@@ -243,7 +244,7 @@ function AddPersonFormInner({
                       placeholder="Abbreviation (e.g. EGB)"
                       className="h-10 rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-zinc-900"
                       maxLength={10}
-                    />
+                    /></div>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -282,7 +283,7 @@ function AddPersonFormInner({
                   Congregation (optional)
                 </label>
                 <input
-                  id="congregation"
+                  id="congregation" name="congregation"
                   value={congregation}
                   onChange={(e) => setCongregation(e.target.value)}
                   className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
@@ -293,7 +294,7 @@ function AddPersonFormInner({
                   Address (optional)
                 </label>
                 <input
-                  id="address"
+                  id="address" name="address" autoComplete="street-address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
@@ -304,8 +305,7 @@ function AddPersonFormInner({
 
           <div className="sm:col-span-2">
             <button
-              type="button"
-              onClick={handleSubmit}
+              type="submit"
               disabled={pending}
               className="h-10 w-full rounded-md bg-zinc-900 px-4 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
             >
@@ -329,7 +329,7 @@ function AddPersonFormInner({
                 : result.error}
             </div>
           )}
-        </div>
+        </form>
       </div>
     </div>
   );

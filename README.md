@@ -82,6 +82,10 @@ Use these with Supabase Auth in the frontend. Change in production.
 
 ## Documentation
 
+- **[docs/UI.md](docs/UI.md)** — Shared visual styles, responsive navigation, forms, tables, and accessibility conventions.
+
+- **[docs/SERVICES.md](docs/SERVICES.md)** — Recurring schedules, dated services, attendance links, migration and tests.
+
 - **[docs/PRD.md](docs/PRD.md)** — Product and technical requirements, data models, roles, and features.
 - **[docs/FRONTEND_HANDOFF.md](docs/FRONTEND_HANDOFF.md)** — For frontend devs: schema copy, env vars, auth, and how to call backend logic from the app.
 

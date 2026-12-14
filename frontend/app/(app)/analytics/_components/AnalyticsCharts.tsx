@@ -1,110 +1,31 @@
-import type { WeekBar } from "@/app/lib/analytics";
-import type { FirstTimersVsReturningBar } from "@/app/lib/analytics";
+import type { WeekBar, FirstTimersVsReturningBar } from "@/app/lib/analytics";
 
-type AnalyticsChartsProps = {
-  overTime: WeekBar[];
-  firstTimersVsReturning: FirstTimersVsReturningBar[];
-};
-
-function maxTotal(bars: WeekBar[]): number {
-  if (bars.length === 0) return 1;
-  return Math.max(1, ...bars.map((b) => b.total));
-}
-
-function maxCombined(bars: FirstTimersVsReturningBar[]): number {
-  if (bars.length === 0) return 1;
-  return Math.max(1, ...bars.map((b) => b.guests + b.members));
-}
-
-export default function AnalyticsCharts({
-  overTime,
-  firstTimersVsReturning,
-}: AnalyticsChartsProps) {
-  const maxOverTime = maxTotal(overTime);
-  const maxCombinedVal = maxCombined(firstTimersVsReturning);
-
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <div className="rounded-xl border border-zinc-200 bg-white p-4">
-        <div className="text-sm font-semibold">Attendance over time</div>
-        <div className="mt-3 flex h-48 items-end gap-0.5">
-          {overTime.length === 0 ? (
-            <div className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 text-sm text-zinc-500">
-              No data for this period
-            </div>
-          ) : (
-            overTime.slice(-14).map((bar, i) => (
-              <div
-                key={bar.label + i}
-                className="flex flex-1 flex-col items-center gap-0.5"
-                title={`${bar.label}: ${bar.total}`}
-              >
-                <div
-                  className="w-full min-w-[4px] rounded-t bg-zinc-800"
-                  style={{ height: `${(bar.total / maxOverTime) * 100}%`, minHeight: bar.total ? "4px" : 0 }}
-                />
-                <span className="hidden text-[10px] text-zinc-500 truncate max-w-full sm:inline">
-                  {bar.label.slice(5)}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-zinc-200 bg-white p-4">
-        <div className="text-sm font-semibold">First-timers vs returning</div>
-        <div className="mt-3 flex h-48 items-end gap-0.5">
-          {firstTimersVsReturning.length === 0 ? (
-            <div className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 text-sm text-zinc-500">
-              No data for this period
-            </div>
-          ) : (
-            firstTimersVsReturning.slice(-14).map((bar, i) => {
-              const total = bar.guests + bar.members;
-              const pct = total / maxCombinedVal;
-              return (
-                <div
-                  key={bar.label + i}
-                  className="flex flex-1 flex-col items-center gap-0.5"
-                  title={`${bar.label}: ${bar.guests} guests, ${bar.members} members`}
-                >
-                  <div
-                    className="flex w-full flex-1 flex-col-reverse rounded-t"
-                    style={{ height: `${pct * 100}%`, minHeight: total ? "8px" : 0 }}
-                  >
-                    <div
-                      className="w-full bg-amber-600"
-                      style={{
-                        height: total ? `${(bar.guests / total) * 100}%` : 0,
-                        minHeight: bar.guests ? "2px" : 0,
-                      }}
-                    />
-                    <div
-                      className="w-full bg-zinc-700"
-                      style={{
-                        height: total ? `${(bar.members / total) * 100}%` : 0,
-                        minHeight: bar.members ? "2px" : 0,
-                      }}
-                    />
-                  </div>
-                  <span className="hidden text-[10px] text-zinc-500 truncate max-w-full sm:inline">
-                    {bar.label.slice(5)}
-                  </span>
-                </div>
-              );
-            })
-          )}
-        </div>
-        <div className="mt-2 flex gap-4 text-xs text-zinc-600">
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-3 rounded bg-amber-600" /> Guests
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-3 rounded bg-zinc-700" /> Members
-          </span>
-        </div>
-      </div>
-    </div>
-  );
+export default function AnalyticsCharts({ overTime, firstTimersVsReturning }: { overTime: WeekBar[]; firstTimersVsReturning: FirstTimersVsReturningBar[] }) {
+  const attendance = overTime.slice(-14);
+  const people = firstTimersVsReturning.slice(-14);
+  const maximum = Math.max(1, ...attendance.map((item) => item.total));
+  const peopleMaximum = Math.max(1, ...people.map((item) => item.members + item.guests));
+  return <div className="grid gap-5 xl:grid-cols-2">
+    <figure className="surface p-5 sm:p-6">
+      <figcaption><h2 className="text-base font-semibold">Attendance over time</h2><p className="mt-1 text-xs text-zinc-500">Daily attendance for the latest 14 recorded dates.</p></figcaption>
+      {!attendance.length ? <p className="my-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-14 text-center text-sm text-zinc-500">No attendance in this period.</p> : <>
+        <div aria-hidden="true" className="mt-6 flex h-48 items-end gap-2 border-b border-zinc-200 pb-1">{attendance.map((item) => <div key={item.label} className="flex h-full min-w-0 flex-1 flex-col justify-end">
+          <div className="flex min-h-0 flex-1 items-end"><div className="w-full rounded-t-md bg-accent" style={{ height: `${item.total / maximum * 100}%`, minHeight: item.total ? 4 : 0 }} /></div>
+          <span className="mt-2 block truncate text-center text-[9px] text-zinc-500">{item.label.slice(5)}</span>
+        </div>)}</div>
+        <details className="mt-4"><summary className="cursor-pointer rounded-md py-2 text-xs font-medium text-accent">View attendance data</summary><div className="table-scroll mt-2" tabIndex={0} role="region" aria-label="Attendance chart data"><table className="data-table"><caption className="sr-only">Attendance over time</caption><thead><tr><th scope="col">Date</th><th scope="col">Attendance</th></tr></thead><tbody>{attendance.map((item) => <tr key={item.label}><td>{item.label}</td><td>{item.total}</td></tr>)}</tbody></table></div></details>
+      </>}
+    </figure>
+    <figure className="surface p-5 sm:p-6">
+      <figcaption><h2 className="text-base font-semibold">Members & guests</h2><p className="mt-1 text-xs text-zinc-500">See who is attending across the same dates.</p></figcaption>
+      {!people.length ? <p className="my-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-14 text-center text-sm text-zinc-500">No attendance in this period.</p> : <>
+        <div aria-hidden="true" className="mt-6 flex h-48 items-end gap-2 border-b border-zinc-200 pb-1">{people.map((item) => {
+          const total = item.members + item.guests;
+          return <div key={item.label} className="flex h-full min-w-0 flex-1 flex-col justify-end"><div className="flex min-h-0 flex-1 items-end"><div className="flex w-full flex-col-reverse overflow-hidden rounded-t-md" style={{ height: `${total / peopleMaximum * 100}%`, minHeight: total ? 4 : 0 }}><div className="bg-zinc-800" style={{ height: `${total ? item.members / total * 100 : 0}%` }} /><div className="bg-[#85858d]" style={{ height: `${total ? item.guests / total * 100 : 0}%` }} /></div></div><span className="mt-2 truncate text-center text-[9px] text-zinc-500">{item.label.slice(5)}</span></div>;
+        })}</div>
+        <div className="mt-3 flex gap-5 text-xs text-zinc-600"><span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-zinc-800" aria-hidden="true" />Members</span><span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-[#85858d]" aria-hidden="true" />Guests</span></div>
+        <details className="mt-2"><summary className="cursor-pointer rounded-md py-2 text-xs font-medium text-accent">View member and guest data</summary><div className="table-scroll mt-2" tabIndex={0} role="region" aria-label="Members and guests chart data"><table className="data-table"><caption className="sr-only">Members and guests over time</caption><thead><tr><th scope="col">Date</th><th scope="col">Members</th><th scope="col">Guests</th></tr></thead><tbody>{people.map((item) => <tr key={item.label}><td>{item.label}</td><td>{item.members}</td><td>{item.guests}</td></tr>)}</tbody></table></div></details>
+      </>}
+    </figure>
+  </div>;
 }

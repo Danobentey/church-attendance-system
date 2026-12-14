@@ -1,3 +1,4 @@
+import { churchDate } from "@/app/lib/church-date";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/app/lib/db";
 import { attendance, events, guests, users } from "@/app/lib/db/schema";
@@ -6,7 +7,7 @@ import type { getProfile } from "@/app/lib/auth";
 type Profile = Awaited<ReturnType<typeof getProfile>>;
 
 function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return churchDate();
 }
 
 export type DashboardStats = {

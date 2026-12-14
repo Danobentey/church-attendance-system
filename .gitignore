@@ -27,3 +27,6 @@ out/
 
 # Local credentials file
 CREDENTIALS.md
+
+#agents
+frontend/.agents/skills/

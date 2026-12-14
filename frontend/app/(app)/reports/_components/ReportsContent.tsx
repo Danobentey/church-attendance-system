@@ -19,10 +19,6 @@ export default function ReportsContent({
   monthlyMonth,
   deptFrom,
   deptTo,
-  defaultWeekStart,
-  defaultMonth,
-  defaultDeptFrom,
-  today,
   weeklyData,
   monthlyData,
   departmentalData,
@@ -31,7 +27,7 @@ export default function ReportsContent({
     <div className="grid gap-6 lg:grid-cols-1">
       {/* Weekly attendance */}
       <div className="rounded-xl border border-zinc-200 bg-white p-4">
-        <div className="text-sm font-semibold">Weekly attendance</div>
+        <h2 className="text-base font-semibold">Weekly attendance</h2>
         <div className="mt-1 text-sm text-zinc-600">Summary of attendance for the week.</div>
         <form method="get" action="/reports" className="mt-3 flex flex-wrap items-end gap-2">
           <input type="hidden" name="monthlyMonth" value={monthlyMonth} />
@@ -60,15 +56,15 @@ export default function ReportsContent({
             Export CSV
           </a>
         </form>
-        {weeklyData.length > 0 && (
-          <div className="mt-4 overflow-hidden rounded-lg border border-zinc-200">
-            <table className="w-full text-sm">
+        {weeklyData.length > 0 ? (
+          <div className="table-scroll mt-5 border border-zinc-200" tabIndex={0} role="region" aria-label="Report results">
+            <table className="data-table"><caption className="sr-only">Weekly attendance by service and zone</caption>
               <thead>
                 <tr className="bg-zinc-50 text-left text-xs font-semibold text-zinc-600">
-                  <th className="px-3 py-2">Date</th>
-                  <th className="px-3 py-2">Service</th>
-                  <th className="px-3 py-2">Zone</th>
-                  <th className="px-3 py-2 text-right">Total</th>
+                  <th scope="col" className="px-3 py-2">Date</th>
+                  <th scope="col" className="px-3 py-2">Service</th>
+                  <th scope="col" className="px-3 py-2">Zone</th>
+                  <th scope="col" className="px-3 py-2 text-right">Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -83,13 +79,13 @@ export default function ReportsContent({
               </tbody>
             </table>
           </div>
-        )}
+        ) : <p className="mt-5 rounded-lg bg-zinc-50 p-5 text-center text-sm text-zinc-500">No attendance recorded for this period.</p>}
       </div>
 
       {/* Monthly growth */}
       <div className="rounded-xl border border-zinc-200 bg-white p-4">
-        <div className="text-sm font-semibold">Monthly growth</div>
-        <div className="mt-1 text-sm text-zinc-600">Growth trends and retention.</div>
+        <h2 className="text-base font-semibold">Monthly growth</h2>
+        <div className="mt-1 text-sm text-zinc-600">Membership and attendance totals for this month.</div>
         <form method="get" action="/reports" className="mt-3 flex flex-wrap items-end gap-2">
           <input type="hidden" name="weeklyWeek" value={weeklyWeek} />
           <input type="hidden" name="deptFrom" value={deptFrom} />
@@ -117,13 +113,13 @@ export default function ReportsContent({
             Export CSV
           </a>
         </form>
-        {monthlyData.length > 0 && (
-          <div className="mt-4 overflow-hidden rounded-lg border border-zinc-200">
-            <table className="w-full text-sm">
+        {monthlyData.length > 0 ? (
+          <div className="table-scroll mt-5 border border-zinc-200" tabIndex={0} role="region" aria-label="Report results">
+            <table className="data-table"><caption className="sr-only">Monthly membership and attendance totals</caption>
               <thead>
                 <tr className="bg-zinc-50 text-left text-xs font-semibold text-zinc-600">
-                  <th className="px-3 py-2">Metric</th>
-                  <th className="px-3 py-2 text-right">Value</th>
+                  <th scope="col" className="px-3 py-2">Metric</th>
+                  <th scope="col" className="px-3 py-2 text-right">Value</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,13 +132,13 @@ export default function ReportsContent({
               </tbody>
             </table>
           </div>
-        )}
+        ) : <p className="mt-5 rounded-lg bg-zinc-50 p-5 text-center text-sm text-zinc-500">No attendance recorded for this period.</p>}
       </div>
 
       {/* Departmental */}
       <div className="rounded-xl border border-zinc-200 bg-white p-4">
-        <div className="text-sm font-semibold">Departmental attendance</div>
-        <div className="mt-1 text-sm text-zinc-600">Attendance broken down by department/unit.</div>
+        <h2 className="text-base font-semibold">Zone attendance</h2>
+        <div className="mt-1 text-sm text-zinc-600">Attendance broken down by zone.</div>
         <form method="get" action="/reports" className="mt-3 flex flex-wrap items-end gap-2">
           <input type="hidden" name="weeklyWeek" value={weeklyWeek} />
           <input type="hidden" name="monthlyMonth" value={monthlyMonth} />
@@ -179,13 +175,13 @@ export default function ReportsContent({
             Export CSV
           </a>
         </form>
-        {departmentalData.length > 0 && (
-          <div className="mt-4 overflow-hidden rounded-lg border border-zinc-200">
-            <table className="w-full text-sm">
+        {departmentalData.length > 0 ? (
+          <div className="table-scroll mt-5 border border-zinc-200" tabIndex={0} role="region" aria-label="Report results">
+            <table className="data-table"><caption className="sr-only">Attendance totals by zone</caption>
               <thead>
                 <tr className="bg-zinc-50 text-left text-xs font-semibold text-zinc-600">
-                  <th className="px-3 py-2">Zone</th>
-                  <th className="px-3 py-2 text-right">Total attendance</th>
+                  <th scope="col" className="px-3 py-2">Zone</th>
+                  <th scope="col" className="px-3 py-2 text-right">Total attendance</th>
                 </tr>
               </thead>
               <tbody>
@@ -198,7 +194,7 @@ export default function ReportsContent({
               </tbody>
             </table>
           </div>
-        )}
+        ) : <p className="mt-5 rounded-lg bg-zinc-50 p-5 text-center text-sm text-zinc-500">No attendance recorded for this period.</p>}
       </div>
     </div>
   );

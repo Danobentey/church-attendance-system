@@ -1,4 +1,5 @@
-import { and, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
+import { churchDate, shiftDate } from "@/app/lib/church-date";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/app/lib/db";
 import { attendance, events, guests, users } from "@/app/lib/db/schema";
 import type { getProfile } from "@/app/lib/auth";
@@ -32,12 +33,8 @@ export async function getFollowUpList(
 
   const isZonalLeader = profile.role === "zonal_leader";
   const zoneId = profile.zoneId ?? null;
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  const sevenDaysIso = sevenDaysAgo.toISOString().slice(0, 10);
-  const twoWeeksAgo = new Date();
-  twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
-  const twoWeeksIso = twoWeeksAgo.toISOString().slice(0, 10);
+  const sevenDaysIso = shiftDate(churchDate(), -7);
+  const twoWeeksIso = shiftDate(churchDate(), -14);
 
   const items: FollowUpItem[] = [];
 
