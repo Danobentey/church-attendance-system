@@ -19,4 +19,4 @@ export const churchConfig = pgTable("church_config", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-});
+}).enableRLS();

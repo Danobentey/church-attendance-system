@@ -3,13 +3,13 @@ import { getProfile } from "@/app/lib/auth";
 import ImportExportContent from "./_components/ImportExportContent";
 
 export default async function ImportExportPage() {
-  await getProfile();
+  const profile = await getProfile();
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Data" title="Import & export" description="Bring your member records in or download your church data." />
 
-      <ImportExportContent />
+      <ImportExportContent canExportGuests={profile?.role !== "zonal_leader"} />
     </div>
   );
 }

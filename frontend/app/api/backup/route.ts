@@ -4,6 +4,7 @@ import { db } from "@/app/lib/db";
 import {
   attendance,
   recurringServices,
+  serviceHistoryArchive,
   churchConfig,
   events,
   guests,
@@ -19,7 +20,7 @@ export async function GET() {
   }
   await logAuditEvent(profile.id, "export", { targetType: "backup" });
 
-  const [zonesRows, usersRows, eventsRows, guestsRows, attendanceRows, configRows, recurringRows] =
+  const [zonesRows, usersRows, eventsRows, guestsRows, attendanceRows, configRows, recurringRows, archivedRows] =
     await Promise.all([
       db.select().from(zones),
       db.select().from(users),
@@ -28,6 +29,7 @@ export async function GET() {
       db.select().from(attendance),
       db.select().from(churchConfig),
       db.select().from(recurringServices),
+      db.select().from(serviceHistoryArchive),
     ]);
 
   const backup = {
@@ -39,6 +41,7 @@ export async function GET() {
     attendance: attendanceRows,
     church_config: configRows,
     recurring_services: recurringRows,
+    service_history_archive: archivedRows,
   };
 
   const json = JSON.stringify(backup, null, 2);

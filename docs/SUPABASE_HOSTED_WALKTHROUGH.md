@@ -101,8 +101,7 @@ Seeding creates default zones (e.g. Egbeda, Ikeja, Surulere) and an admin user s
    npm run db:seed
    ```
 
-3. Default admin logins (after seed): **admin@church.org** / **admin123456**, or **dan@gmail.com** / **Dinn5678**.  
-   Change this password in production (e.g. via Supabase Auth or a password-reset flow).
+3. The admin login is the `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` you set in `backend/.env` (also set them before running the seed).
 
 **If you get `ENOTFOUND db.xxx.supabase.co` when running seed** (your machine can’t reach the direct DB host), use the **SQL Editor** instead:
 
@@ -110,7 +109,7 @@ Seeding creates default zones (e.g. Egbeda, Ikeja, Surulere) and an admin user s
    In **SQL Editor**, open `backend/drizzle/seed_manual.sql`. Run **Step 1** (zones) and **Step 3** (sample members). Skip the commented **Step 2** for now.
 
 2. **Admin user**  
-   - Go to **Authentication** → **Users** → **Add user** → create a user with email **admin@church.org** and a password (e.g. **admin123456**).  
+   - Go to **Authentication** → **Users** → **Add user** → create a user with the admin email and a strong password.
    - Copy the new user’s **UUID** from the Users list.  
    - In **SQL Editor**, uncomment **Step 2** in `seed_manual.sql`, replace `YOUR_ADMIN_AUTH_UID` with that UUID, and run the two statements (DELETE then INSERT into `public.users`).
 

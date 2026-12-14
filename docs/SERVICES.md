@@ -6,22 +6,28 @@ Dates use **Africa/Lagos**, independent of the server timezone. On authenticated
 
 The `recurring_services` table holds schedules. `events.recurring_service_id` links an occurrence to its schedule; each occurrence retains its own name, category, date and ID. `attendance.event_id` links check-ins to that occurrence. Attendance references either a member (`user_id`) or a guest (`guest_id`), plus the recording zone and staff user. Database constraints prevent duplicate member and guest check-ins for the same event.
 
-Editing or pausing a schedule does not rewrite or remove occurrences already created, including today's occurrence. Changes affect subsequent generation. Pausing also clears that schedule as the preferred default. Members use their current stored zone. Staff select a guest recording zone; zonal leaders can only use their assigned zone. Check-in accepts today's services only, verifies people and permissions on the server, and reloads saved check-ins after a refresh. Backups include schedules as well as occurrences and attendance.
+Editing or pausing a schedule does not rewrite or remove occurrences already created, including today's occurrence. Changes affect subsequent generation. Pausing also clears that schedule as the preferred default. Members use their current stored zone. Staff select a guest recording zone; zonal leaders can only use their assigned zone. Check-in accepts today's services only, verifies people and permissions on the server, and reloads saved check-ins after a refresh. Backups include schedules, occurrences, attendance, and the upgrade's original-row archive.
 
 ## Database upgrade
 
-Run `npm run db:migrate` from `backend/`. This applies Drizzle-generated migrations and runs the transactional, repeatable legacy configuration upgrade. Do not substitute `drizzle-kit migrate` directly: that does not run the data upgrade.
+Run `npm run db:migrate` from `backend/`. This runs a transactional preflight, applies the migrations, and performs the repeatable legacy configuration upgrade. Do not substitute `drizzle-kit migrate` directly: that omits the preflight needed before immutable migration 0007 and the configuration upgrade.
 
-Existing name-only recurring settings retain their previous daily behavior until an administrator edits their weekdays. When no names were configured, the previous built-in weekday defaults become editable schedules. Existing matching occurrences are linked without changing their IDs or attendance. Historical duplicate occurrences are retained; only one per schedule/date is linked.
+Existing name-only recurring settings retain their previous daily behavior until an administrator edits their weekdays. When no names were configured, the previous built-in weekday defaults become editable schedules. Existing matching occurrences are linked without changing their IDs or attendance.
 
-Existing duplicate guest check-ins or rows containing both/neither person IDs must be reviewed before the new constraints can be installed; migration fails rather than silently deleting attendance.
+Migrations 0000–0008 and their snapshots stay unchanged. The newer `0009_reconcile_service_history` incorporates PR #1's event uniqueness and RLS changes after those migrations. The guest uniqueness constraint from local migration 0007 is reused. Its preflight also supports databases that trialled the original PR's older standalone guest index.
+
+The preflight archives duplicate guest check-ins before installing migration 0007, keeping the earliest timestamp/ID. A temporary uniqueness guard prevents new duplicates between repair and migration. Rows containing both/neither person IDs stop the upgrade before changes, because choosing the correct person requires review.
+
+Migration 0009 consolidates exact same-name/same-date occurrences under a writer lock. A schedule-linked occurrence is preferred, then the earliest created event/ID. It moves attendance to that occurrence and retains each person's earliest timestamp/ID when check-ins overlap. Every removed event/check-in and every relinked check-in is saved first in `service_history_archive` with its original ID and complete JSON row. No original history is discarded. Original event links are available in `row_data.event_id`; `source_table`, `source_id`, and `reason` identify each archived row. Admin JSON backups include this archive. RLS denies direct client access.
+
+The upgrade is repeatable and supports fresh databases, legacy migration 0006, the already-applied local migration 0008, and the original PR's older migration history. Do not edit applied migrations to resolve numbering conflicts. After future schema changes, generate a new migration and retain its matching snapshot. An unchanged schema must make `npm run db:generate` report no changes.
 
 ## Verification
 
 Install dependencies in both folders. From `frontend/`:
 
-- `npm test`: date boundaries, schedule validation, and service selection.
-- `npm run test:integration`: creates a temporary **local-only** PostgreSQL database, applies all migrations, verifies the data upgrade, concurrency, schedules, attendance and permissions, and drops the temporary database afterward. Reads `DATABASE_URL` from `.env.local`; requires local database creation privileges.
+- `npm test`: date boundaries, schedule validation, service selection, CSV escaping, and staff-zone validation.
+- `npm run test:integration`: creates temporary **local-only** PostgreSQL databases; tests fresh installs, all supported upgrade histories, duplicate cleanup, archive recovery, RLS, concurrency, schedules, attendance, and permissions; drops the databases afterward. Reads `DATABASE_URL` from `.env.local`; requires local database creation privileges and the Supabase `authenticated` role.
 - `npm run typecheck` and `npm run build`: TypeScript and production checks.
 
 The tests reuse the backend's existing `tsx` dependency.

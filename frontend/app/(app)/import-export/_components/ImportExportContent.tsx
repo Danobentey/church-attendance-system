@@ -3,7 +3,11 @@
 import { useRef, useState } from "react";
 import { importMembersAction } from "@/app/lib/import-actions";
 
-export default function ImportExportContent() {
+export default function ImportExportContent({
+  canExportGuests,
+}: {
+  canExportGuests: boolean;
+}) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importResult, setImportResult] = useState<
     { created: number; errors: string[] } | { error: string } | null
@@ -118,12 +122,14 @@ export default function ImportExportContent() {
           >
             Export attendance
           </a>
-          <a
-            href="/api/export/guests"
-            className="h-10 rounded-md bg-zinc-900 px-4 text-center text-sm font-semibold leading-10 text-white hover:bg-zinc-800 sm:col-span-2"
-          >
-            Export guests
-          </a>
+          {canExportGuests && (
+            <a
+              href="/api/export/guests"
+              className="h-10 rounded-md bg-zinc-900 px-4 text-center text-sm font-semibold leading-10 text-white hover:bg-zinc-800 sm:col-span-2"
+            >
+              Export guests
+            </a>
+          )}
         </div>
       </div>
     </div>

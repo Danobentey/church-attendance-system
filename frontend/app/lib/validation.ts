@@ -109,6 +109,9 @@ export const CreateLoginableUserSchema = z.object({
     error: "Role must be admin, secretariat, or zonal_leader",
   }),
   zoneId: z.string().uuid("Invalid zone").optional().or(z.literal("")),
+}).refine((d) => d.role !== "zonal_leader" || !!d.zoneId, {
+  message: "Zone is required for zonal leaders",
+  path: ["zoneId"],
 });
 
 // ── Import schema ────────────────────────────────────────────────────────────

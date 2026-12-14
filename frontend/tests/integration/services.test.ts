@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { eq, and } from "drizzle-orm";
 import * as schema from "../../app/lib/db/schema";
 import { ensureServicesForDate } from "../../app/lib/service-store";
 import { recordAttendanceForProfile } from "../../app/lib/attendance-store";
 import { churchDate, weekdayOf } from "../../app/lib/church-date";
 import { initializeServices } from "../../../backend/src/db/initialize-services";
+import { migrateDatabase } from "../../../backend/src/db/migrate-database";
 
 const url = new URL(process.env.DATABASE_URL!);
 if (!["127.0.0.1", "localhost"].includes(url.hostname)) throw new Error("Integration tests require a local database.");
@@ -29,7 +29,7 @@ before(async () => {
   // Policies depend on Supabase's auth.uid(); no external authentication data is needed here.
   await client`create schema auth`;
   await client`create function auth.uid() returns uuid language sql as 'select null::uuid'`;
-  await migrate(db, { migrationsFolder: "../backend/drizzle" });
+  await migrateDatabase(client, "../backend/drizzle");
   await initializeServices(client);
   await initializeServices(client);
   assert.equal((await db.select().from(recurringServices)).length, 4, "upgrade is idempotent");

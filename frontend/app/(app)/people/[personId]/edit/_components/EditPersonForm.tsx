@@ -10,12 +10,14 @@ type EditPersonFormProps = {
   personId: string;
   person: PersonProfile;
   zoneOptions: ZoneOption[];
+  canMoveZone: boolean;
 };
 
 export default function EditPersonForm({
   personId,
   person,
   zoneOptions,
+  canMoveZone,
 }: EditPersonFormProps) {
   const [firstName, setFirstName] = useState(person.firstName);
   const [lastName, setLastName] = useState(person.lastName);
@@ -110,7 +112,7 @@ export default function EditPersonForm({
             />
           </div>
 
-          {person.type === "member" ? (
+          {person.type === "member" && canMoveZone ? (
             <div className="flex flex-col gap-1 sm:col-span-2">
               <label className="text-sm font-medium" htmlFor="zoneId">
                 Department / Unit (Zone)

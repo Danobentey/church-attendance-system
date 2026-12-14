@@ -6,6 +6,7 @@ import {
   date,
   timestamp,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { recurringServices } from "./recurring_services";
 import { eventCategoryEnum } from "./enums";
@@ -25,4 +26,7 @@ export const events = pgTable("events", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-}, (t) => [unique("unique_recurring_service_date").on(t.recurringServiceId, t.date)]);
+}, (t) => [
+  unique("unique_recurring_service_date").on(t.recurringServiceId, t.date),
+  uniqueIndex("unique_event_name_date").on(t.name, t.date),
+]);

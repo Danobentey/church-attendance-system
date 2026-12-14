@@ -157,10 +157,11 @@ export async function createEvent(
       date: parsed.data.date,
       weekday,
     })
+    .onConflictDoNothing()
     .returning({ id: events.id });
 
   if (!event) {
-    return { ok: false, error: "Failed to create service." };
+    return { ok: false, error: "A service with this name already exists on this date." };
   }
   await logAuditEvent(profile.id, "event_created", { targetType: "event", targetId: event.id });
   revalidatePath("/services/today");

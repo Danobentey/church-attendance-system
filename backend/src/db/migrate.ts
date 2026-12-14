@@ -1,8 +1,6 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import "dotenv/config";
-import { initializeServices } from "./initialize-services";
+import { migrateDatabase } from "./migrate-database";
 
 async function runMigrations() {
   if (!process.env.DATABASE_URL) {
@@ -10,13 +8,10 @@ async function runMigrations() {
   }
 
   const migrationClient = postgres(process.env.DATABASE_URL, { max: 1 });
-  const db = drizzle(migrationClient);
 
   console.log("Running migrations...");
 
-  await migrate(db, { migrationsFolder: "./drizzle" });
-
-  await initializeServices(migrationClient);
+  await migrateDatabase(migrationClient, "./drizzle");
 
   console.log("Migrations and recurring-service upgrade completed successfully.");
 

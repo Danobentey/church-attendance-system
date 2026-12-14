@@ -52,9 +52,9 @@ async function createMember(profile: CreateMemberInput) {
       phoneNumber: profile.phoneNumber.trim(),
       firstName: profile.firstName.trim(),
       lastName: profile.lastName.trim(),
-      address: profile.address?.trim(),
-      dateOfBirth: profile.dateOfBirth ?? undefined,
-      nextOfKin: profile.nextOfKin?.trim(),
+      address: profile.address?.trim() || undefined,
+      dateOfBirth: profile.dateOfBirth || undefined,
+      nextOfKin: profile.nextOfKin?.trim() || undefined,
       role: "member",
       zoneId: profile.zoneId,
       zoneIdentifier,
@@ -97,12 +97,11 @@ export async function createMemberAction(
       return { ok: false, error: formatZodError(parsed.error) };
     }
 
-    const user = await createMember({
-      ...input,
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName,
-      phoneNumber: parsed.data.phoneNumber,
-    });
+    if (profile.role === "zonal_leader" && parsed.data.zoneId !== profile.zoneId) {
+      return { ok: false, error: "You can only add members to your own zone." };
+    }
+
+    const user = await createMember(parsed.data);
     await logAuditEvent(profile.id, "member_created", { targetType: "member", targetId: user.id });
     return { ok: true, userId: user.id };
   } catch (e) {
@@ -219,7 +218,10 @@ export async function updatePersonAction(
           phoneNumber: parsed.data.phoneNumber,
           email: parsed.data.email || undefined,
           address: parsed.data.address || undefined,
-          zoneId: parsed.data.zoneId || person.zoneId || undefined,
+          zoneId:
+            profile.role === "zonal_leader"
+              ? person.zoneId ?? undefined
+              : parsed.data.zoneId || person.zoneId || undefined,
         })
         .where(eq(users.id, personId));
     } else {
