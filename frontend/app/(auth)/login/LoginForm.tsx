@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Image from "next/image";
 import { createClient } from "@/app/lib/supabase/client";
+import { loginErrorMessage } from "@/app/lib/login-error";
 import { Eye, EyeOff, LogIn, AlertCircle } from "lucide-react";
 
 export default function LoginForm() {
@@ -33,7 +34,7 @@ export default function LoginForm() {
       });
 
       if (signInError) {
-        setError(signInError.message ?? "Login failed.");
+        setError(loginErrorMessage(signInError));
         setLoading(false);
         return;
       }
@@ -53,8 +54,8 @@ export default function LoginForm() {
 
       router.replace("/dashboard");
       router.refresh();
-    } catch {
-      setError("Login failed. Please try again.");
+    } catch (cause) {
+      setError(loginErrorMessage(cause instanceof Error ? cause : {}));
       setLoading(false);
     }
   }

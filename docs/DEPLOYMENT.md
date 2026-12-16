@@ -115,6 +115,12 @@ Apply these to **Production** (and **Preview** if you want staging/preview deplo
 
 ## 3. After first deploy
 
+### Sign-in troubleshooting
+
+- If the browser shows `Failed to fetch`, CORS warnings, and HTTP **526** from the Supabase auth endpoint, investigate the upstream TLS failure first. A 526 response can lack CORS headers; changing redirect URLs or adding CORS response headers to Next.js does not repair it. Confirm that the hosted Supabase project is running and that Vercel's `NEXT_PUBLIC_SUPABASE_URL` is exactly the project's URL from its dashboard. The public key must belong to the same project. Check both Preview and Production environment scopes, then redeploy after correcting variables. If the correct hosted endpoint still returns 526, contact Supabase support about its origin certificate. Do not disable TLS verification.
+- A blocked `https://vercel.live/_next-live/feedback/feedback.js` is Vercel Toolbar being blocked by the app's CSP, independently of authentication. If preview feedback is unnecessary, set `VERCEL_PREVIEW_FEEDBACK_ENABLED=0` for Preview in Vercel and redeploy. If needed, configure the documented [Vercel Toolbar CSP sources](https://vercel.com/docs/vercel-toolbar/managing-toolbar#using-a-content-security-policy).
+- The application declares a light color scheme. If it appears inverted/dark unexpectedly, compare in a browser profile without color-changing extensions or forced-dark settings.
+
 1. In Supabase **Authentication → URL Configuration**, set **Site URL** and **Redirect URLs** to your Vercel URL(s).
 2. Test login (e.g. with the seeded admin user if you ran `db:seed`).
 3. If you use a custom domain, add it in Vercel and update Supabase redirect URLs.
