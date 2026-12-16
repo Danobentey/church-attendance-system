@@ -7,6 +7,7 @@ import { useSelectedService } from "../../selected-service";
 import { useToast } from "../../_components/Toast";
 import { getCheckedInPeople, recordAttendance } from "@/app/lib/check-in-actions";
 import type { CheckInPerson } from "@/app/lib/check-in";
+import { matchesPersonSearch } from "@/app/lib/person-search";
 import {
   AlertTriangle,
   CalendarPlus,
@@ -55,12 +56,7 @@ export default function CheckInContent({
   const results = useMemo(() => {
     const list = tab === "Members" ? initialMembers : initialGuests;
     const notCheckedIn = list.filter((p) => !checkedInIds.has(personKey(p)));
-    const q = query.trim().toLowerCase();
-    if (!q) return notCheckedIn;
-    return notCheckedIn.filter((p) => {
-      const hay = `${p.name} ${p.phone ?? ""}`.toLowerCase();
-      return hay.includes(q);
-    });
+    return notCheckedIn.filter((p) => matchesPersonSearch(query, p.name, p.phone));
   }, [query, tab, initialMembers, initialGuests, checkedInIds]);
 
   const checkIn = useCallback(

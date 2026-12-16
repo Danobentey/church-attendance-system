@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Search, UserPlus, ArrowUpRight } from "lucide-react";
 import type { MemberRow } from "@/app/lib/members";
+import { matchesPersonSearch } from "@/app/lib/person-search";
 import EmptyState from "../../_components/ui/EmptyState";
 import { primaryButton } from "../../_components/ui/PageHeader";
 
@@ -15,8 +16,7 @@ export default function MembersListClient({ members, zoneOptions, initialZoneId 
   const [search, setSearch] = useState("");
   const [zoneId, setZoneId] = useState(initialZoneId);
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return query ? members.filter((member) => `${member.fullName} ${member.phoneNumber ?? ""} ${member.zoneIdentifier ?? ""}`.toLowerCase().includes(query)) : members;
+    return members.filter((member) => matchesPersonSearch(search, member.fullName, member.phoneNumber, member.zoneIdentifier));
   }, [search, members]);
 
   return <div className="surface overflow-hidden">
