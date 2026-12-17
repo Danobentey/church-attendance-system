@@ -31,3 +31,16 @@ Install dependencies in both folders. From `frontend/`:
 - `npm run typecheck` and `npm run build`: TypeScript and production checks.
 
 The tests reuse the backend's existing `tsx` dependency.
+
+## Attendance permissions
+
+The highest role is `admin`; there is no separate `superadmin` role. Permissions are checked on the server, independently of the selected service in the browser.
+
+| Role | Attendance recording |
+| --- | --- |
+| Admin | Today and earlier existing services in the current Sunday–Saturday week, Africa/Lagos |
+| Secretariat | Today’s services, across zones |
+| Zonal leader | Today’s services, within their assigned zone |
+| Member | Cannot record attendance |
+
+The selector includes dates and preserves today’s configured default. Admins can add missed check-ins to an earlier service; duplicate check-ins remain blocked. No services from previous weeks or future dates are writable. Historical services are not generated from current schedules. Backdated check-ins retain the actual recording timestamp and recorder, link to the selected service’s date, and include its event ID in the check-in audit metadata. This feature adds missed attendance; it does not delete existing records or move them to another service.

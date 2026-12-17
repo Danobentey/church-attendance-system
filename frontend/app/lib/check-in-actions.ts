@@ -17,7 +17,7 @@ export async function recordAttendance(eventId: string, person: CheckInPerson, g
   if (!profile) return { ok: false, error: "Not authenticated." };
   try {
     const result = await recordAttendanceForProfile(db, profile, eventId, person, guestZoneId);
-    if (result.ok) await logAuditEvent(profile.id, "check_in", { targetType: person.status === "Member" ? "member" : "guest", targetId: person.id });
+    if (result.ok) await logAuditEvent(profile.id, "check_in", { targetType: person.status === "Member" ? "member" : "guest", targetId: person.id, metadata: { eventId } });
     return result;
   } catch (error) {
     console.error("Recording attendance failed", error);

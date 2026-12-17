@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/app/lib/db";
 import { events } from "@/app/lib/db/schema";
 import { getProfile } from "@/app/lib/auth";
-import { churchDate, weekdayOf } from "./church-date";
+import { churchDate, churchWeekStart, weekdayOf } from "./church-date";
 import { ensureServicesForDate } from "./service-store";
 import { z } from "zod";
 import { logAuditEvent } from "@/app/lib/audit";
@@ -168,4 +168,13 @@ export async function createEvent(
   revalidatePath("/", "layout");
   revalidatePath("/settings/services-setup");
   return { ok: true, eventId: event.id };
+}
+
+/** Only admins receive earlier existing services; never synthesize historical occurrences. */
+export async function getAttendanceServiceOptions(): Promise<EventForList[]> {
+  const profile = await getProfile();
+  if (!profile || !["admin", "secretariat", "zonal_leader"].includes(profile.role)) return [];
+  const today = churchDate();
+  if (profile.role !== "admin") return getEventsForDate(today);
+  return getEventsInDateRange(churchWeekStart(today), today);
 }

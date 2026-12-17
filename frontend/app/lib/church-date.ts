@@ -18,3 +18,8 @@ export function shiftDate(date: string, days: number): string {
   value.setUTCDate(value.getUTCDate() + days);
   return value.toISOString().slice(0, 10);
 }
+
+/** Sunday–Saturday in the Lagos calendar. */
+export function churchWeekStart(date = churchDate()): string {
+  return shiftDate(date, -weekdayOf(date));
+}

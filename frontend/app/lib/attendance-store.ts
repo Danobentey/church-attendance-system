@@ -1,8 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { db } from "./db";
 import { attendance, events, guests, users, zones } from "./db/schema";
-import { churchDate } from "./church-date";
+import { canRecordAttendanceOnDate } from "./attendance-permissions";
 import type { CheckInPerson } from "./check-in";
 
 export type Recorder = { id: string; role: string; zoneId: string | null };
@@ -15,8 +15,8 @@ export async function recordAttendanceForProfile(database: AttendanceDatabase, p
     return { ok: false, error: "Invalid service or person." };
   }
   if (profile.role === "zonal_leader" && !profile.zoneId) return { ok: false, error: "You need an assigned zone." };
-  const [event] = await database.select({ id: events.id }).from(events).where(and(eq(events.id, eventId), eq(events.date, churchDate()))).limit(1);
-  if (!event) return { ok: false, error: "Select a service for today. Refresh the page if the date has changed." };
+  const [event] = await database.select({ id: events.id, date: events.date }).from(events).where(eq(events.id, eventId)).limit(1);
+  if (!event || !canRecordAttendanceOnDate(profile.role, event.date)) return { ok: false, error: "Select an eligible service. Staff can record today; admins can also record earlier services this week (Sunday–Saturday, Africa/Lagos)." };
   let zoneId: string | null;
   if (person.status === "Member") {
     const [member] = await database.select().from(users).where(eq(users.id, person.id)).limit(1);

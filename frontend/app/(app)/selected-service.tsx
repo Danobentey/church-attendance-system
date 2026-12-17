@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useSyncExternalStore,
   useMemo,
@@ -11,24 +12,25 @@ import { resolveServiceId } from "@/app/lib/service-selection";
 export type ServiceOption = {
   id: string;
   name: string;
+  date?: string;
   time?: string;
 };
 
 const storageKey = "ca_selected_service";
 const changeEvent = "ca-service-selected";
-let memorySelection = "";
-function readSelection() {
-  try { return sessionStorage.getItem(storageKey) ?? memorySelection; }
-  catch { return memorySelection; }
+const memorySelections = new Map<string, string>();
+function readSelection(day: string) {
+  try { return sessionStorage.getItem(`${storageKey}:${day}`) ?? memorySelections.get(day) ?? ""; }
+  catch { return memorySelections.get(day) ?? ""; }
 }
 function subscribeSelection(callback: () => void) {
   window.addEventListener(changeEvent, callback);
   window.addEventListener("storage", callback);
   return () => { window.removeEventListener(changeEvent, callback); window.removeEventListener("storage", callback); };
 }
-function setSelectedServiceId(id: string) {
-  memorySelection = id;
-  try { sessionStorage.setItem(storageKey, id); } catch { /* Keep in memory when storage is unavailable. */ }
+function writeSelection(id: string, day: string) {
+  memorySelections.set(day, id);
+  try { sessionStorage.setItem(`${storageKey}:${day}`, id); } catch { /* Keep in memory when storage is unavailable. */ }
   window.dispatchEvent(new Event(changeEvent));
 }
 const serverSelection = () => "";
@@ -44,19 +46,23 @@ const SelectedServiceContext = createContext<SelectedServiceState | null>(null);
 
 type SelectedServiceProviderProps = Readonly<{
   children: React.ReactNode;
-  /** Today's events from the server; when set, these are shown instead of static options. */
+  /** Server-authorized services (today, or this week for admins). */
   initialOptions?: ServiceOption[] | null;
   /** Event id to auto-select (e.g. preferred service for today's weekday). */
   initialSelectedId?: string | null;
+  selectionDay: string;
 }>;
 
 export function SelectedServiceProvider({
   children,
   initialOptions,
   initialSelectedId,
+  selectionDay,
 }: SelectedServiceProviderProps) {
   const options = useMemo(() => initialOptions ?? [], [initialOptions]);
-  const remembered = useSyncExternalStore(subscribeSelection, readSelection, serverSelection);
+  const readTodaySelection = useCallback(() => readSelection(selectionDay), [selectionDay]);
+  const setSelectedServiceId = useCallback((id: string) => writeSelection(id, selectionDay), [selectionDay]);
+  const remembered = useSyncExternalStore(subscribeSelection, readTodaySelection, serverSelection);
   const resolvedSelectedId = resolveServiceId(options, remembered, initialSelectedId);
 
   const selectedService = useMemo(() => {
@@ -70,7 +76,7 @@ export function SelectedServiceProvider({
       selectedService,
       options,
     };
-  }, [resolvedSelectedId, selectedService, options]);
+  }, [resolvedSelectedId, selectedService, options, setSelectedServiceId]);
 
   return (
     <SelectedServiceContext.Provider value={value}>

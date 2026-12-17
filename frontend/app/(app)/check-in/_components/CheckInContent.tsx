@@ -118,14 +118,15 @@ export default function CheckInContent({
             <p className="text-xs text-emerald-600 font-medium">Active service</p>
             <p className="text-sm font-semibold text-emerald-900">
               {selectedService?.name}
+              {selectedService?.date ? ` · ${selectedService.date}` : ""}
               {selectedService?.time ? ` · ${selectedService.time}` : ""}
             </p>
           </div>
           <Link
-            href="/services/today"
+            href="#current-service"
             className="shrink-0 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
           >
-            Change
+            Change service
           </Link>
         </div>
       )}

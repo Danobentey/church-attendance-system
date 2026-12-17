@@ -7,7 +7,7 @@ import { eq, and } from "drizzle-orm";
 import * as schema from "../../app/lib/db/schema";
 import { ensureServicesForDate } from "../../app/lib/service-store";
 import { recordAttendanceForProfile } from "../../app/lib/attendance-store";
-import { churchDate, weekdayOf } from "../../app/lib/church-date";
+import { churchDate, churchWeekStart, shiftDate, weekdayOf } from "../../app/lib/church-date";
 import { initializeServices } from "../../../backend/src/db/initialize-services";
 import { migrateDatabase } from "../../../backend/src/db/migrate-database";
 
@@ -77,12 +77,13 @@ test("existing same-name services are adopted without changing IDs or historical
 });
 
 test("pausing stops new occurrences while preserving existing records; resuming fills missing occurrences", async () => {
+  const before = (await db.select().from(events).where(eq(events.recurringServiceId, serviceId))).length;
   await db.update(recurringServices).set({ active: false }).where(eq(recurringServices.id, serviceId));
   await ensureServicesForDate(db, "2099-01-04");
-  assert.equal((await db.select().from(events).where(eq(events.recurringServiceId, serviceId))).length, 1);
+  assert.equal((await db.select().from(events).where(eq(events.recurringServiceId, serviceId))).length, before);
   await db.update(recurringServices).set({ active: true, weekdays: [0,1,2,3,4,5,6] }).where(eq(recurringServices.id, serviceId));
   await ensureServicesForDate(db, "2099-01-04");
-  assert.equal((await db.select().from(events).where(eq(events.recurringServiceId, serviceId))).length, 2);
+  assert.equal((await db.select().from(events).where(eq(events.recurringServiceId, serviceId))).length, before + 1);
 });
 
 test("member and guest check-ins persist, link to the service, and reject concurrent duplicates", async () => {
@@ -133,4 +134,26 @@ test("legacy daily names and defaults upgrade once and retain event-attendance l
   assert.equal(config.defaultServiceId, upgraded.id);
   assert.equal((await db.select().from(events).where(eq(events.id, historical.id)))[0].recurringServiceId, upgraded.id);
   assert.equal((await db.select().from(attendance).where(eq(attendance.eventId, historical.id))).length, 1);
+});
+
+
+test("admin backdated check-in links to the earlier service and rejects other weeks and roles", async () => {
+  const member = { id: memberId, name: "Test", status: "Member" as const };
+  const profile = { id: recorderId, role: "admin", zoneId };
+  const start = churchWeekStart(today);
+  const [past] = await db.insert(events).values({ name: "Week attendance test", category: "other", date: start }).returning();
+  if (start !== today) {
+    for (const role of ["secretariat", "zonal_leader", "member"]) {
+      assert.equal((await recordAttendanceForProfile(db, { ...profile, role }, past.id, member)).ok, false);
+    }
+  }
+  assert.equal((await recordAttendanceForProfile(db, profile, past.id, member)).ok, true);
+  assert.equal((await recordAttendanceForProfile(db, profile, past.id, member)).ok, false);
+  const [stored] = await db.select().from(attendance).where(and(eq(attendance.eventId, past.id), eq(attendance.userId, memberId)));
+  assert.equal(stored.recordedBy, recorderId);
+  for (const date of [shiftDate(start, -1), shiftDate(today, 1)]) {
+    const [locked] = await db.insert(events).values({ name: "Locked attendance test", category: "other", date }).returning();
+    assert.equal((await recordAttendanceForProfile(db, profile, locked.id, member)).ok, false);
+    assert.equal((await db.select().from(attendance).where(eq(attendance.eventId, locked.id))).length, 0);
+  }
 });

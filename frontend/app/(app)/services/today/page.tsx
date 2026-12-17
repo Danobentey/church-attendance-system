@@ -9,7 +9,7 @@ export default async function ServiceTodayPage() {
   const profile = await getProfile();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Service" title="Today’s services" description="Choose the service you’re recording attendance for." actions={<Link href="/settings/services-setup" className={secondaryButton}>Recurring schedules</Link>} />
+      <PageHeader eyebrow="Service" title={profile?.role === "admin" ? "This week’s services" : "Today’s services"} description={profile?.role === "admin" ? "Record attendance for today or an earlier existing service this week. Weeks run Sunday–Saturday in Africa/Lagos." : "Choose today’s service to record attendance."} actions={<Link href="/settings/services-setup" className={secondaryButton}>Recurring schedules</Link>} />
 
       <div className="rounded-xl border border-zinc-200 bg-white p-5">
         <ServiceCards />
