@@ -24,7 +24,7 @@ type ToastContextValue = {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const TOAST_DURATION_MS = 3500;
+const TOAST_DURATION_MS = 6000;
 
 const variantConfig: Record<
   ToastVariant,
@@ -82,27 +82,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className={`fixed bottom-20 left-1/2 z-50 -translate-x-1/2 transition-all duration-300 md:bottom-6 ${
-          state.visible
-            ? "translate-y-0 opacity-100"
-            : "translate-y-4 opacity-0 pointer-events-none"
-        }`}
+        className="pointer-events-none fixed bottom-[calc(6rem_+_env(safe-area-inset-bottom))] left-1/2 z-50 w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 lg:bottom-6"
       >
-        <div
-          className={`flex items-center gap-3 rounded-xl px-4 py-3 shadow-lg ${config.className}`}
-          style={{ minWidth: "240px", maxWidth: "90vw" }}
+        {state.visible && <div
+          className={`pointer-events-auto flex items-center gap-3 rounded-xl px-4 py-3 shadow-lg ${config.className}`}
         >
-          <Icon className="h-4 w-4 shrink-0" />
+          <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span className="flex-1 text-sm font-medium">{state.message}</span>
           <button
             type="button"
             aria-label="Dismiss"
             onClick={() => setState((s) => ({ ...s, visible: false }))}
-            className="ml-1 rounded-md p-0.5 opacity-70 hover:opacity-100"
+            className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg hover:bg-white/10 focus-visible:outline-white"
           >
             <X className="h-3.5 w-3.5" />
           </button>
-        </div>
+        </div>}
       </div>
     </ToastContext.Provider>
   );

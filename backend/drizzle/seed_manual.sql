@@ -7,18 +7,15 @@ VALUES
   ('Surulere', 'SRL')
 ON CONFLICT (name) DO NOTHING;
 
--- Step 2: Admin user(s)
--- Create each user in Supabase first: Authentication → Users → Add user
---   Option A: admin@church.org / admin123456
---   Option B: dan@gmail.com / Dinn5678
+-- Step 2: Admin user
+-- Create the user in Supabase first: Authentication → Users → Add user
 -- Then copy the user's UUID from the Users list and run the following, replacing YOUR_ADMIN_AUTH_UID and the email/name/phone as needed:
 
 /*
-DELETE FROM public.users WHERE email = 'admin@church.org';
 INSERT INTO public.users (id, email, phone_number, first_name, last_name, role, status)
 VALUES (
   'YOUR_ADMIN_AUTH_UID'::uuid,
-  'admin@church.org',
+  'admin@example.com',
   '08000000000',
   'System',
   'Admin',

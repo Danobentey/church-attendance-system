@@ -9,6 +9,7 @@ import { getProfile } from "@/app/lib/auth";
 import { getPersonById } from "@/app/lib/person";
 import { generateZoneIdentifier } from "@/app/lib/zone-identifier";
 import { logAuditEvent } from "@/app/lib/audit";
+import { personName } from "./person-name";
 import {
   CreateMemberSchema,
   CreateGuestSchema,
@@ -18,8 +19,8 @@ import {
 
 export type CreateMemberInput = {
   firstName: string;
-  lastName: string;
-  phoneNumber: string;
+  lastName?: string;
+  phoneNumber?: string;
   email?: string;
   zoneId: string;
   address?: string;
@@ -49,12 +50,13 @@ async function createMember(profile: CreateMemberInput) {
     .values({
       id,
       email: profile.email?.trim() || undefined,
-      phoneNumber: profile.phoneNumber.trim(),
+      phoneNumber: profile.phoneNumber?.trim() || null,
       firstName: profile.firstName.trim(),
-      lastName: profile.lastName.trim(),
-      address: profile.address?.trim(),
-      dateOfBirth: profile.dateOfBirth ?? undefined,
-      nextOfKin: profile.nextOfKin?.trim(),
+      lastName: profile.lastName?.trim() || null,
+      fullName: personName(profile.firstName, profile.lastName),
+      address: profile.address?.trim() || undefined,
+      dateOfBirth: profile.dateOfBirth || undefined,
+      nextOfKin: profile.nextOfKin?.trim() || undefined,
       role: "member",
       zoneId: profile.zoneId,
       zoneIdentifier,
@@ -97,12 +99,11 @@ export async function createMemberAction(
       return { ok: false, error: formatZodError(parsed.error) };
     }
 
-    const user = await createMember({
-      ...input,
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName,
-      phoneNumber: parsed.data.phoneNumber,
-    });
+    if (profile.role === "zonal_leader" && parsed.data.zoneId !== profile.zoneId) {
+      return { ok: false, error: "You can only add members to your own zone." };
+    }
+
+    const user = await createMember(parsed.data);
     await logAuditEvent(profile.id, "member_created", { targetType: "member", targetId: user.id });
     return { ok: true, userId: user.id };
   } catch (e) {
@@ -208,21 +209,26 @@ export async function updatePersonAction(
     }
 
     if (person.type === "member") {
-      if (!parsed.data.phoneNumber) {
-        return { ok: false, error: "Phone number is required for members." };
+      if (person.role !== "member" && (!parsed.data.phoneNumber || !parsed.data.lastName)) {
+        return { ok: false, error: "Last name and phone number are required for staff accounts." };
       }
       await db
         .update(users)
         .set({
           firstName: parsed.data.firstName,
-          lastName: parsed.data.lastName,
-          phoneNumber: parsed.data.phoneNumber,
-          email: parsed.data.email || undefined,
-          address: parsed.data.address || undefined,
-          zoneId: parsed.data.zoneId || person.zoneId || undefined,
+          lastName: parsed.data.lastName || null,
+          fullName: personName(parsed.data.firstName, parsed.data.lastName),
+          phoneNumber: parsed.data.phoneNumber || null,
+          email: parsed.data.email || null,
+          address: parsed.data.address || null,
+          zoneId:
+            profile.role === "zonal_leader"
+              ? person.zoneId ?? undefined
+              : parsed.data.zoneId || person.zoneId || undefined,
         })
         .where(eq(users.id, personId));
     } else {
+      if (!parsed.data.lastName) return { ok: false, error: "Last name is required for guests." };
       await db
         .update(guests)
         .set({

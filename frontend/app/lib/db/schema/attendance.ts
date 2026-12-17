@@ -39,9 +39,10 @@ export const attendance = pgTable(
   },
   (table) => [
     unique("unique_event_user").on(table.eventId, table.userId),
+    unique("unique_event_guest").on(table.eventId, table.guestId),
     check(
       "user_or_guest_required",
-      sql`${table.userId} IS NOT NULL OR ${table.guestId} IS NOT NULL`
+      sql`${table.userId} IS NOT NULL <> (${table.guestId} IS NOT NULL)`
     ),
   ]
 );

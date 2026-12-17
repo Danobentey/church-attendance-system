@@ -61,10 +61,7 @@ npm run db:seed
 
 ### 4. Seed admin (for login)
 
-- **Email:** `admin@church.org` or `dan@gmail.com`
-- **Password:** `admin123456` or `Dinn5678` respectively
-
-Use these with Supabase Auth in the frontend. Change in production.
+Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `backend/.env` before running `npm run db:seed`. The seed creates that admin, and log in with it in the app.
 
 ---
 
@@ -81,6 +78,12 @@ Use these with Supabase Auth in the frontend. Change in production.
 ---
 
 ## Documentation
+
+- **[docs/MEMBER_IMPORT.md](docs/MEMBER_IMPORT.md)** — CSV columns, optional contacts, zone creation, duplicate handling, and import verification.
+
+- **[docs/UI.md](docs/UI.md)** — Shared visual styles, responsive navigation, forms, tables, and accessibility conventions.
+
+- **[docs/SERVICES.md](docs/SERVICES.md)** — Recurring schedules, dated services, attendance links, migration and tests.
 
 - **[docs/PRD.md](docs/PRD.md)** — Product and technical requirements, data models, roles, and features.
 - **[docs/FRONTEND_HANDOFF.md](docs/FRONTEND_HANDOFF.md)** — For frontend devs: schema copy, env vars, auth, and how to call backend logic from the app.

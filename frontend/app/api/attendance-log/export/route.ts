@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getProfile } from "@/app/lib/auth";
 import { getAttendanceLog } from "@/app/lib/attendance-log";
 import { logAuditEvent } from "@/app/lib/audit";
+import { csvCell } from "@/app/lib/csv";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
   const body = rows
     .map(
       (r) =>
-        `"${r.name.replace(/"/g, '""')}",${r.type},"${r.service.replace(/"/g, '""')}",${r.eventDate},${r.checkInTime}`
+        `${csvCell(r.name)},${r.type},${csvCell(r.service)},${r.eventDate},${r.checkInTime}`
     )
     .join("\n");
   const csv = header + body;

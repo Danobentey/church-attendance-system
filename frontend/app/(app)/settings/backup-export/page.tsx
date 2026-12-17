@@ -1,26 +1,16 @@
+import PageHeader, { secondaryButton } from "../../_components/ui/PageHeader";
 import Link from "next/link";
 
 export default function BackupExportSettingsPage() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="text-xs text-zinc-500">Settings</div>
-          <h1 className="text-2xl font-semibold">Backup & Export</h1>
-        </div>
-        <Link
-          href="/settings"
-          className="h-10 rounded-md border border-zinc-200 bg-white px-4 text-center text-sm font-semibold leading-10 hover:bg-zinc-50"
-        >
-          Back
-        </Link>
-      </div>
+      <PageHeader eyebrow="Settings" title="Backup & export" description="Download a full copy of your church records." actions={<Link href="/settings" className={secondaryButton}>Back to settings</Link>} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-zinc-200 bg-white p-4">
           <div className="text-sm font-semibold">Manual backup</div>
           <div className="mt-1 text-sm text-zinc-600">
-            Download all data (zones, members, events, guests, attendance, config) as JSON.
+            Download your people, zones, services, schedules, attendance, and settings in one JSON file.
           </div>
           <a
             href="/api/backup"
@@ -33,7 +23,7 @@ export default function BackupExportSettingsPage() {
         <div className="rounded-xl border border-zinc-200 bg-white p-4">
           <div className="text-sm font-semibold">Auto-backup schedule</div>
           <div className="mt-1 text-sm text-zinc-600">
-            Scheduled backups require a cron job or external service; use manual backup for now.
+            Automatic backups are not enabled. Create a manual backup whenever you need a copy of your latest records.
           </div>
         </div>
 
@@ -47,3 +37,5 @@ export default function BackupExportSettingsPage() {
     </div>
   );
 }
+
+export const metadata = { title: "Backup & export | Church Attendance" };

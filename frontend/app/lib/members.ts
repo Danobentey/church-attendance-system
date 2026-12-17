@@ -2,6 +2,7 @@ import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/app/lib/db";
 import { attendance, events, users, zones } from "@/app/lib/db/schema";
 import type { getProfile } from "@/app/lib/auth";
+import { personName } from "./person-name";
 
 type Profile = Awaited<ReturnType<typeof getProfile>>;
 
@@ -9,7 +10,8 @@ export type MemberRow = {
   id: string;
   firstName: string;
   lastName: string;
-  phoneNumber: string;
+  fullName: string;
+  phoneNumber: string | null;
   zoneIdentifier: string | null;
   zoneId: string | null;
   lastAttendance: string | null;
@@ -62,6 +64,7 @@ export async function getMembers(
     baseConditions.push(
       or(
         ilike(users.firstName, term),
+        ilike(users.fullName, term),
         ilike(users.lastName, term),
         ilike(users.phoneNumber, term)
       )!
@@ -72,6 +75,7 @@ export async function getMembers(
     .select({
       id: users.id,
       firstName: users.firstName,
+      fullName: users.fullName,
       lastName: users.lastName,
       phoneNumber: users.phoneNumber,
       zoneIdentifier: users.zoneIdentifier,
@@ -107,7 +111,8 @@ export async function getMembers(
   return members.map((m) => ({
     id: m.id,
     firstName: m.firstName,
-    lastName: m.lastName,
+    lastName: m.lastName ?? "",
+    fullName: personName(m.firstName, m.lastName, m.fullName),
     phoneNumber: m.phoneNumber,
     zoneIdentifier: m.zoneIdentifier,
     zoneId: m.zoneId,

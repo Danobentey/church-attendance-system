@@ -16,3 +16,5 @@ export default async function AddPersonPage() {
     <AddPersonForm zoneOptions={zoneOptions} canAddZone={canAddZone} />
   );
 }
+
+export const metadata = { title: "Add a person | Church Attendance" };

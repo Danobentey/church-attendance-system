@@ -50,6 +50,34 @@
       "when": 1772928621660,
       "tag": "0006_handy_medusa",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797118326566,
+      "tag": "0007_flat_hex",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797118423234,
+      "tag": "0008_cold_eddie_brock",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797277915658,
+      "tag": "0009_reconcile_service_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797279359642,
+      "tag": "0010_member_csv_support",
+      "breakpoints": true
     }
   ]
 }

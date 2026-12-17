@@ -1,7 +1,9 @@
-import { and, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
+import { churchDate, shiftDate } from "@/app/lib/church-date";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/app/lib/db";
 import { attendance, events, guests, users } from "@/app/lib/db/schema";
 import type { getProfile } from "@/app/lib/auth";
+import { personName } from "./person-name";
 
 type Profile = Awaited<ReturnType<typeof getProfile>>;
 
@@ -32,12 +34,8 @@ export async function getFollowUpList(
 
   const isZonalLeader = profile.role === "zonal_leader";
   const zoneId = profile.zoneId ?? null;
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  const sevenDaysIso = sevenDaysAgo.toISOString().slice(0, 10);
-  const twoWeeksAgo = new Date();
-  twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
-  const twoWeeksIso = twoWeeksAgo.toISOString().slice(0, 10);
+  const sevenDaysIso = shiftDate(churchDate(), -7);
+  const twoWeeksIso = shiftDate(churchDate(), -14);
 
   const items: FollowUpItem[] = [];
 
@@ -91,7 +89,7 @@ export async function getFollowUpList(
     }
     const [allMembers, attendedRows] = await Promise.all([
       db
-        .select({ id: users.id, firstName: users.firstName, lastName: users.lastName, phoneNumber: users.phoneNumber })
+        .select({ id: users.id, firstName: users.firstName, lastName: users.lastName, fullName: users.fullName, phoneNumber: users.phoneNumber })
         .from(users)
         .where(and(...memberConditions)),
       db
@@ -107,7 +105,7 @@ export async function getFollowUpList(
       items.push({
         id: `member-${m.id}`,
         personId: m.id,
-        name: `${m.firstName} ${m.lastName}`.trim(),
+        name: personName(m.firstName, m.lastName, m.fullName),
         category: "Absent",
         lastAttendance: null,
         phone: m.phoneNumber ?? null,

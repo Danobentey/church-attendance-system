@@ -1,65 +1,46 @@
 "use client";
 
 import Link from "next/link";
+import { useId, useRef } from "react";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  UserCheck,
-  Users,
-  BarChart3,
-  Settings,
-} from "lucide-react";
+import { LayoutDashboard, UserCheck, Users, Menu, X } from "lucide-react";
+import SideNav from "./SideNav";
+import LogoutButton from "./LogoutButton";
+import { isNavigationActive } from "./navigation";
 
-const mobileNavItems = [
+const items = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/check-in", label: "Check-in", icon: UserCheck },
-  { href: "/members", label: "Members", icon: Users },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/members", label: "People", icon: Users },
 ];
 
-export default function MobileNav() {
+export default function MobileNav({ role, churchName }: { role: string; churchName: string }) {
   const pathname = usePathname();
-
-  return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur-sm md:hidden">
-      <div className="grid grid-cols-5 h-16 px-1">
-        {mobileNavItems.map((item) => {
-          const active =
-            pathname === item.href ||
-            (item.href !== "/dashboard" && pathname.startsWith(item.href));
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex flex-col items-center justify-center gap-1 rounded-lg mx-0.5 my-1.5 transition-all duration-150 ${
-                active
-                  ? "text-zinc-900"
-                  : "text-zinc-400 hover:text-zinc-600"
-              }`}
-            >
-              <div
-                className={`flex items-center justify-center rounded-lg p-1.5 transition-all duration-150 ${
-                  active ? "bg-zinc-100" : ""
-                }`}
-              >
-                <item.icon
-                  className={`h-5 w-5 transition-all duration-150 ${
-                    active ? "stroke-[2.5]" : "stroke-[1.5]"
-                  }`}
-                />
-              </div>
-              <span
-                className={`text-[10px] font-medium leading-none ${
-                  active ? "font-semibold" : ""
-                }`}
-              >
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const pressedOutside = useRef(false);
+  function outside(event: { clientX: number; clientY: number }) {
+    const bounds = dialogRef.current?.getBoundingClientRect();
+    return bounds && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom);
+  }
+  const moreActive = !items.some((item) => isNavigationActive(pathname, item.href));
+  return <>
+    <nav className="mobile-bottom-nav" aria-label="Quick navigation">
+      {items.map((item) => <Link key={item.href} href={item.href} aria-current={isNavigationActive(pathname, item.href) ? "page" : undefined}>
+        <item.icon aria-hidden="true" size={21} /><span>{item.label}</span>
+      </Link>)}
+      <button type="button" aria-haspopup="dialog" aria-controls={id} className={moreActive ? "is-active" : ""} onClick={() => dialogRef.current?.showModal()}><Menu aria-hidden="true" size={21} /><span>More</span></button>
     </nav>
-  );
+    <dialog ref={dialogRef} id={id} className="mobile-navigation-dialog"
+      onPointerDown={(event) => { if (!("closedBy" in HTMLDialogElement.prototype)) pressedOutside.current = !!outside(event); }}
+      onPointerUp={(event) => { if (!("closedBy" in HTMLDialogElement.prototype) && pressedOutside.current && outside(event)) dialogRef.current?.close(); pressedOutside.current = false; }}
+      aria-labelledby={`${id}-title`} {...{ closedby: "any" }}>
+      <header className="flex items-start justify-between gap-4 border-b border-zinc-200 p-5">
+        <div><h1 id={`${id}-title`} className="text-xl font-semibold">All pages</h1><p className="mt-1 text-sm text-zinc-500">{churchName}</p></div>
+        <button type="button" autoFocus aria-label="Close navigation" className="ui-icon-button" onClick={() => dialogRef.current?.close()}><X size={20} aria-hidden="true" /></button>
+      </header>
+      <div className="overflow-y-auto p-3"><SideNav role={role} variant="mobile" onNavigate={() => dialogRef.current?.close()} /></div>
+      <footer className="border-t border-zinc-200 p-3"><LogoutButton /></footer>
+    </dialog>
+  </>;
 }
