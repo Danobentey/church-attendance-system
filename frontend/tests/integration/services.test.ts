@@ -6,6 +6,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { eq, and } from "drizzle-orm";
 import * as schema from "../../app/lib/db/schema";
 import { ensureServicesForDate } from "../../app/lib/service-store";
+import { recordTabletAttendanceForProfile } from "../../app/lib/tablet-attendance-store";
 import { recordAttendanceForProfile } from "../../app/lib/attendance-store";
 import { churchDate, churchWeekStart, shiftDate, weekdayOf } from "../../app/lib/church-date";
 import { initializeServices } from "../../../backend/src/db/initialize-services";
@@ -155,5 +156,29 @@ test("admin backdated check-in links to the earlier service and rejects other we
     const [locked] = await db.insert(events).values({ name: "Locked attendance test", category: "other", date }).returning();
     assert.equal((await recordAttendanceForProfile(db, profile, locked.id, member)).ok, false);
     assert.equal((await db.select().from(attendance).where(eq(attendance.eventId, locked.id))).length, 0);
+  }
+});
+
+
+test("tablet check-in records only today's active members and blocks duplicates and other roles", async () => {
+  const profile = { id: recorderId, role: "admin", zoneId };
+  const [event] = await db.insert(events).values({ name: "Tablet service", category: "other", date: today }).returning();
+  for (const role of ["member", "zonal_leader", "superadmin"]) {
+    assert.equal((await recordTabletAttendanceForProfile(db, { ...profile, role }, event.id, memberId)).ok, false);
+  }
+  const [inactive] = await db.insert(users).values({ id: randomUUID(), firstName: "Inactive", role: "member", status: "inactive", zoneId }).returning();
+  assert.equal((await recordTabletAttendanceForProfile(db, profile, event.id, inactive.id)).ok, false);
+  assert.equal((await recordTabletAttendanceForProfile(db, profile, event.id, guestId)).ok, false);
+  assert.equal((await recordTabletAttendanceForProfile(db, profile, event.id, "bad-id")).ok, false);
+  const attempts = await Promise.all(Array.from({ length: 2 }, () => recordTabletAttendanceForProfile(db, { ...profile, role: "secretariat" }, event.id, memberId)));
+  assert.equal(attempts.filter(result => result.ok).length, 1);
+  const [stored] = await db.select().from(attendance).where(eq(attendance.eventId, event.id));
+  assert.equal(stored.userId, memberId);
+  assert.equal(stored.recordedBy, recorderId);
+  assert.equal(stored.zoneId, zoneId);
+  for (const date of [shiftDate(today, -1), shiftDate(today, 1)]) {
+    const [other] = await db.insert(events).values({ name: "Tablet locked service", category: "other", date }).returning();
+    assert.equal((await recordTabletAttendanceForProfile(db, profile, other.id, memberId)).ok, false);
+    assert.equal((await db.select().from(attendance).where(eq(attendance.eventId, other.id))).length, 0);
   }
 });

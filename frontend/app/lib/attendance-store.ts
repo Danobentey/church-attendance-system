@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { db } from "./db";
 import { attendance, events, guests, users, zones } from "./db/schema";
+import { churchDate } from "./church-date";
 import { canRecordAttendanceOnDate } from "./attendance-permissions";
 import type { CheckInPerson } from "./check-in";
 
@@ -9,13 +10,14 @@ export type Recorder = { id: string; role: string; zoneId: string | null };
 export type AttendanceResult = { ok: true } | { ok: false; error: string };
 type AttendanceDatabase = Pick<typeof db, "select" | "insert">;
 
-export async function recordAttendanceForProfile(database: AttendanceDatabase, profile: Recorder, eventId: string, person: CheckInPerson, guestZoneId?: string): Promise<AttendanceResult> {
+export async function recordAttendanceForProfile(database: AttendanceDatabase, profile: Recorder, eventId: string, person: CheckInPerson, guestZoneId?: string, options: { todayOnly?: boolean } = {}): Promise<AttendanceResult> {
   if (!["admin", "secretariat", "zonal_leader"].includes(profile.role)) return { ok: false, error: "You cannot record attendance." };
   if (!z.string().uuid().safeParse(eventId).success || !z.string().uuid().safeParse(person.id).success || !["Member", "Guest"].includes(person.status)) {
     return { ok: false, error: "Invalid service or person." };
   }
   if (profile.role === "zonal_leader" && !profile.zoneId) return { ok: false, error: "You need an assigned zone." };
   const [event] = await database.select({ id: events.id, date: events.date }).from(events).where(eq(events.id, eventId)).limit(1);
+  if (event && options.todayOnly && event.date !== churchDate()) return { ok: false, error: "Tablet check-in is only available for today’s service. Please ask a staff member to refresh the screen." };
   if (!event || !canRecordAttendanceOnDate(profile.role, event.date)) return { ok: false, error: "Select an eligible service. Staff can record today; admins can also record earlier services this week (Sunday–Saturday, Africa/Lagos)." };
   let zoneId: string | null;
   if (person.status === "Member") {

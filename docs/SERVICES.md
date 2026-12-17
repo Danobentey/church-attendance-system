@@ -44,3 +44,11 @@ The highest role is `admin`; there is no separate `superadmin` role. Permissions
 | Member | Cannot record attendance |
 
 The selector includes dates and preserves today’s configured default. Admins can add missed check-ins to an earlier service; duplicate check-ins remain blocked. No services from previous weeks or future dates are writable. Historical services are not generated from current schedules. Backdated check-ins retain the actual recording timestamp and recorder, link to the selected service’s date, and include its event ID in the check-in audit metadata. This feature adds missed attendance; it does not delete existing records or move them to another service.
+
+## Tablet member check-in
+
+Admin and secretariat staff can choose **Tablet mode** on Check-in (`/tablet`). It is a separate, authenticated screen without the staff sidebar. A member taps their zone, then their name. Only active members with an assigned zone are listed, alphabetically; the browser receives names and IDs but no phone numbers, emails, addresses, or attendance history.
+
+After the server saves the attendance, a native confirmation dialog says “You’re checked in” and “Please mark attendance only for yourself.” It closes after 2.5 seconds and returns to the zone list. “Next member” and standard dialog dismissal also return to zones. Failed writes and duplicate check-ins show an error rather than a success message. Repeated taps are blocked while saving and duplicate database constraints remain enforced.
+
+Tablet mode always uses today's service in Africa/Lagos, including for admin operators. Staff select the service before members arrive. If the date changes, refresh the screen; the server rejects yesterday's service. **Exit tablet mode** returns to staff Check-in. This is a presentation mode within a staff session, not an isolated kiosk account or a PIN-locked device. The self-check-in reminder does not verify the identity of the person tapping a name. Staff should supervise the device.

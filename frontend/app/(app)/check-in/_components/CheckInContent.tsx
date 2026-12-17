@@ -24,6 +24,7 @@ function personKey(p: CheckInPerson): string {
 }
 
 type CheckInContentProps = {
+  canUseTabletMode: boolean;
   zoneOptions: { id: string; name: string }[];
   initialZoneId: string;
   initialMembers: CheckInPerson[];
@@ -31,7 +32,7 @@ type CheckInContentProps = {
 };
 
 export default function CheckInContent({
-  zoneOptions, initialZoneId,
+  zoneOptions, initialZoneId, canUseTabletMode,
   initialMembers,
   initialGuests,
 }: CheckInContentProps) {
@@ -86,7 +87,7 @@ export default function CheckInContent({
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader eyebrow="Service" title="Check-in" description="Find a member or guest and record their attendance for the selected service." />
+      <PageHeader eyebrow="Service" title="Check-in" description="Find a member or guest and record their attendance for the selected service." actions={canUseTabletMode ? <Link href="/tablet" className="ui-button ui-button-secondary">Tablet mode</Link> : undefined} />
 
       {/* Service warning banner */}
       {!selectedServiceId ? (

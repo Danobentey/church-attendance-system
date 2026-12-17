@@ -13,6 +13,7 @@ export default async function CheckInPage() {
   const zoneOptions = profile ? await getMembersZoneOptions(profile) : [];
   return (
     <CheckInContent
+      canUseTabletMode={profile?.role === "admin" || profile?.role === "secretariat"}
       zoneOptions={zoneOptions}
       initialZoneId={profile?.zoneId ?? ""}
       initialMembers={initialMembers}
