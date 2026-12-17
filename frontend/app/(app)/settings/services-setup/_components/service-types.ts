@@ -6,6 +6,7 @@ export type RecurringService = {
   category: EventCategory;
   weekdays: number[];
   active: boolean;
+  perZone: boolean;
 };
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

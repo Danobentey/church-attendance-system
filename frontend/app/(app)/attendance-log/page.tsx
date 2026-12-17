@@ -144,7 +144,7 @@ export default async function AttendanceLogPage({
             <caption className="sr-only">Attendance records for the selected date range</caption>
             <thead><tr><th scope="col">Person</th><th scope="col">Type</th><th scope="col">Service</th><th scope="col">Check-in</th></tr></thead>
             <tbody>{rows.length ? rows.map((row) => <tr key={row.id}>
-              <td data-label="Person"><Link href={`/people/${row.personId}`}>{row.name}</Link></td>
+              <td data-label="Person"><Link href={`/people/${row.personId}`}>{row.name}</Link>{row.homeZoneName && <p className="mt-1 text-xs text-zinc-500">Home zone: {row.homeZoneName}</p>}</td>
               <td data-label="Type"><span className={`data-badge ${row.type === "Guest" ? "data-badge-neutral" : ""}`}>{row.type}</span></td>
               <td data-label="Service">{row.service}</td><td data-label="Check-in"><time dateTime={row.eventDate}>{row.eventDate}</time><span className="ml-2 text-xs text-zinc-500">{row.checkInTime}</span></td>
             </tr>) : <tr><td colSpan={4}><p className="py-8 text-center text-zinc-500">No attendance matches these filters. Try a different date or service.</p></td></tr>}</tbody>

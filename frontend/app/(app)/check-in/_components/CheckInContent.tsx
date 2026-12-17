@@ -25,6 +25,7 @@ function personKey(p: CheckInPerson): string {
 
 type CheckInContentProps = {
   canUseTabletMode: boolean;
+  restrictToZone: boolean;
   zoneOptions: { id: string; name: string }[];
   initialZoneId: string;
   initialMembers: CheckInPerson[];
@@ -32,7 +33,7 @@ type CheckInContentProps = {
 };
 
 export default function CheckInContent({
-  zoneOptions, initialZoneId, canUseTabletMode,
+  zoneOptions, initialZoneId, canUseTabletMode, restrictToZone,
   initialMembers,
   initialGuests,
 }: CheckInContentProps) {
@@ -56,9 +57,10 @@ export default function CheckInContent({
 
   const results = useMemo(() => {
     const list = tab === "Members" ? initialMembers : initialGuests;
-    const notCheckedIn = list.filter((p) => !checkedInIds.has(personKey(p)));
+    const notCheckedIn = list.filter(p => !checkedInIds.has(personKey(p)) &&
+      (tab !== "Members" || !restrictToZone || selectedService?.hostZoneId === initialZoneId || p.zoneId === initialZoneId));
     return notCheckedIn.filter((p) => matchesPersonSearch(query, p.name, p.phone));
-  }, [query, tab, initialMembers, initialGuests, checkedInIds]);
+  }, [query, tab, initialMembers, initialGuests, checkedInIds, restrictToZone, initialZoneId, selectedService]);
 
   const checkIn = useCallback(
     async (person: CheckInPerson) => {
@@ -132,7 +134,7 @@ export default function CheckInContent({
         </div>
       )}
 
-      {tab === "Guests" && <div><label htmlFor="guest-zone" className="block text-sm font-medium">Guest recording zone</label><select id="guest-zone" value={guestZoneId} onChange={(e) => setGuestZoneId(e.target.value)} className="mt-1 min-h-12 rounded-md border border-zinc-400 px-3 text-base"><option value="">Select a zone</option>{zoneOptions.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}</select></div>}
+      {tab === "Guests" && !selectedService?.hostZoneId && <div><label htmlFor="guest-zone" className="block text-sm font-medium">Guest recording zone</label><select id="guest-zone" value={guestZoneId} onChange={(e) => setGuestZoneId(e.target.value)} className="mt-1 min-h-12 rounded-md border border-zinc-400 px-3 text-base"><option value="">Select a zone</option>{zoneOptions.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}</select></div>}
       <div className="rounded-xl border border-zinc-200 bg-white shadow-sm">
         {/* Tabs + action buttons */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3">

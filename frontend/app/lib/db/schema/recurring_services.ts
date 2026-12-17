@@ -7,6 +7,7 @@ export const recurringServices = pgTable("recurring_services", {
   name: varchar("name", { length: 200 }).notNull(),
   category: eventCategoryEnum("category").notNull().default("church_service"),
   weekdays: integer("weekdays").array().notNull(),
+  perZone: boolean("per_zone").notNull().default(false),
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [

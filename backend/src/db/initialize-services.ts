@@ -19,14 +19,14 @@ export async function initializeServices(client: postgres.Sql) {
     const schedules = legacy.length ? legacy.map((name) => ({ name: name.trim(), days: [0,1,2,3,4,5,6], category: "church_service" })) : defaults;
     for (const schedule of schedules) {
       if (!schedule.name) continue;
-      await tx`insert into recurring_services (name, category, weekdays) values
-        (${schedule.name}, ${schedule.category}, ${schedule.days}) on conflict do nothing`;
+      await tx`insert into recurring_services (name, category, weekdays, per_zone) values
+        (${schedule.name}, ${schedule.category}, ${schedule.days}, ${schedule.name.toLowerCase() === "zonal fellowship"}) on conflict do nothing`;
     }
     // Attach only one existing occurrence per schedule/date. Never delete or merge history.
     await tx`with candidates as (
       select distinct on (r.id, e.date) e.id as event_id, r.id as schedule_id
       from events e join recurring_services r on lower(trim(e.name)) = lower(trim(r.name))
-      where e.recurring_service_id is null
+      where e.recurring_service_id is null and e.host_zone_id is null
       and not exists (select 1 from events linked where linked.recurring_service_id = r.id and linked.date = e.date)
       order by r.id, e.date, e.created_at, e.id
     ) update events e set recurring_service_id = c.schedule_id from candidates c where e.id = c.event_id`;

@@ -5,15 +5,17 @@ import {
   integer,
   date,
   timestamp,
-  unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { zones } from "./zones";
 import { recurringServices } from "./recurring_services";
 import { eventCategoryEnum } from "./enums";
 
 export const events = pgTable("events", {
   id: uuid("id").defaultRandom().primaryKey(),
   recurringServiceId: uuid("recurring_service_id").references(() => recurringServices.id),
+  hostZoneId: uuid("host_zone_id").references(() => zones.id),
   name: varchar("name", { length: 255 }).notNull(),
   category: eventCategoryEnum("category").notNull(),
   weekday: integer("weekday"),
@@ -27,6 +29,6 @@ export const events = pgTable("events", {
     .defaultNow()
     .$onUpdate(() => new Date()),
 }, (t) => [
-  unique("unique_recurring_service_date").on(t.recurringServiceId, t.date),
-  uniqueIndex("unique_event_name_date").on(t.name, t.date),
+  uniqueIndex("unique_recurring_service_date").on(t.recurringServiceId, t.date, sql`coalesce(${t.hostZoneId}, '00000000-0000-0000-0000-000000000000'::uuid)`),
+  uniqueIndex("unique_event_name_date").on(t.name, t.date, sql`coalesce(${t.hostZoneId}, '00000000-0000-0000-0000-000000000000'::uuid)`),
 ]);

@@ -25,12 +25,13 @@ export default function ServiceScheduleDialog({ service, onClose, onSaved }: Pro
   const [name, setName] = useState(service?.name ?? "");
   const [category, setCategory] = useState<EventCategory>(service?.category ?? "church_service");
   const [weekdays, setWeekdays] = useState<number[]>(service?.weekdays ?? [0]);
+  const [perZone, setPerZone] = useState(service?.perZone ?? false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [daysInvalid, setDaysInvalid] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const dirty = name !== (service?.name ?? "") || category !== (service?.category ?? "church_service") ||
+  const dirty = perZone !== (service?.perZone ?? false) || name !== (service?.name ?? "") || category !== (service?.category ?? "church_service") ||
     [...weekdays].sort().join() !== [...(service?.weekdays ?? [0])].sort().join();
 
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function ServiceScheduleDialog({ service, onClose, onSaved }: Pro
     setError("");
     try {
       const result = await saveRecurringService({
-        id: service?.id, name, category, weekdays, active: service?.active ?? true,
+        id: service?.id, name, category, weekdays, perZone, active: service?.active ?? true,
       });
       if (!result.ok) {
         setError(result.error);
@@ -144,6 +145,7 @@ export default function ServiceScheduleDialog({ service, onClose, onSaved }: Pro
               </div>
             </fieldset>
 
+            <div><label htmlFor={`${id}-per-zone`} className="flex min-h-12 items-center gap-3 text-sm font-medium"><input id={`${id}-per-zone`} type="checkbox" checked={perZone} onChange={event => setPerZone(event.target.checked)} aria-describedby={`${id}-per-zone-hint`} className="h-5 w-5" />Separate meeting for each zone</label><p id={`${id}-per-zone-hint`} className="mt-1 text-xs text-zinc-500">Use for zonal fellowships. Creates one dated service per host zone; members may visit other zones. Existing history is kept.</p></div>
             <fieldset aria-describedby={`${id}-days-hint${daysInvalid ? ` ${id}-error` : ""}`} aria-invalid={daysInvalid || undefined}>
               <legend className="text-sm font-medium">Repeat on <span className="font-normal text-zinc-500">(choose at least one)</span></legend>
               <p id={`${id}-days-hint`} className="mb-3 mt-1 text-xs text-zinc-500">Select all days for a daily service. Dates follow Lagos time (WAT).</p>

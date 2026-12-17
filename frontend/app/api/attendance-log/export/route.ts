@@ -36,11 +36,11 @@ export async function GET(request: NextRequest) {
   });
 
   await logAuditEvent(profile.id, "export", { targetType: "attendance_log", metadata: { dateFrom, dateTo } });
-  const header = "Name,Type,Service,Date,Check-in time\n";
+  const header = "Name,Type,Service,Date,Check-in time,Host zone,Home zone\n";
   const body = rows
     .map(
       (r) =>
-        `${csvCell(r.name)},${r.type},${csvCell(r.service)},${r.eventDate},${r.checkInTime}`
+        `${csvCell(r.name)},${r.type},${csvCell(r.service)},${r.eventDate},${r.checkInTime},${csvCell(r.hostZoneName)},${csvCell(r.homeZoneName)}`
     )
     .join("\n");
   const csv = header + body;

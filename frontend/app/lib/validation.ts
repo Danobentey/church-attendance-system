@@ -136,6 +136,7 @@ export function formatZodError(error: z.ZodError): string {
 }
 
 export const RecurringServiceSchema = z.object({
+  perZone: z.boolean().default(false),
   id: z.string().uuid().optional(),
   name: z.string().trim().min(1, "Service name is required").max(200),
   category: z.enum(["church_service", "seminar", "lecture", "other"]),

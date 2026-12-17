@@ -14,7 +14,7 @@ test("Lagos calendar crosses midnight before UTC, including year boundaries", ()
 
 test("schedules require a name, category, and one or more valid weekdays", () => {
   const valid = { name: " Bible Study ", category: "other", weekdays: [3, 0, 3], active: true };
-  assert.deepEqual(RecurringServiceSchema.parse(valid), { ...valid, name: "Bible Study", weekdays: [0, 3] });
+  assert.deepEqual(RecurringServiceSchema.parse(valid), { ...valid, name: "Bible Study", weekdays: [0, 3], perZone: false });
   for (const input of [{ ...valid, name: " " }, { ...valid, weekdays: [] }, { ...valid, weekdays: [7] }, { ...valid, weekdays: [1.5] }, { ...valid, category: "unknown" }]) {
     assert.equal(RecurringServiceSchema.safeParse(input).success, false);
   }

@@ -182,3 +182,36 @@ test("tablet check-in records only today's active members and blocks duplicates 
     assert.equal((await db.select().from(attendance).where(eq(attendance.eventId, other.id))).length, 0);
   }
 });
+
+
+test("per-zone fellowships create one concurrent-safe occurrence per host and preserve old shared history", async () => {
+  const [schedule] = await db.insert(recurringServices).values({ name: "Hosted fellowship", weekdays: [weekdayOf(today)], perZone: true }).returning();
+  const [legacy] = await db.insert(events).values({ name: schedule.name, category: "other", date: today, recurringServiceId: schedule.id }).returning();
+  await db.insert(attendance).values({ eventId: legacy.id, userId: memberId, zoneId, recordedBy: recorderId });
+  await Promise.all(Array.from({ length: 4 }, () => ensureServicesForDate(db, today)));
+  const occurrences = await db.select().from(events).where(eq(events.recurringServiceId, schedule.id));
+  assert.equal(occurrences.filter(event => event.hostZoneId).length, 2);
+  assert.equal(occurrences.find(event => event.id === legacy.id)?.hostZoneId, null);
+  assert.equal((await db.select().from(attendance).where(eq(attendance.eventId, legacy.id))).length, 1);
+  assert.equal((await recordAttendanceForProfile(db, { id: recorderId, role: "admin", zoneId }, legacy.id, { id: memberId, name: "Test", status: "Member" })).ok, false);
+  const [newZone] = await db.insert(zones).values({ name: "New fellowship zone", abbreviation: "NFZ" }).returning();
+  await ensureServicesForDate(db, today);
+  assert.equal((await db.select().from(events).where(and(eq(events.recurringServiceId, schedule.id), eq(events.hostZoneId, newZone.id)))).length, 1);
+});
+
+test("visiting members count toward the host fellowship while retaining their home zone", async () => {
+  const [host] = await db.select().from(events).where(and(eq(events.name, "Hosted fellowship"), eq(events.hostZoneId, otherZoneId)));
+  const leader = { id: recorderId, role: "zonal_leader", zoneId: otherZoneId };
+  const member = { id: memberId, name: "Visitor", status: "Member" as const, zoneId: otherZoneId };
+  assert.equal((await recordAttendanceForProfile(db, { ...leader, zoneId }, host.id, member)).ok, false, "home leader cannot record another host's meeting");
+  assert.equal((await recordAttendanceForProfile(db, leader, host.id, member)).ok, true);
+  const [stored] = await db.select().from(attendance).where(and(eq(attendance.eventId, host.id), eq(attendance.userId, memberId)));
+  assert.equal(stored.zoneId, otherZoneId);
+  assert.equal(stored.homeZoneId, zoneId);
+  assert.equal((await db.select().from(users).where(eq(users.id, memberId)))[0].zoneId, zoneId);
+  assert.equal((await recordAttendanceForProfile(db, leader, host.id, member)).ok, false);
+  assert.equal((await recordAttendanceForProfile(db, leader, host.id, { id: guestId, name: "Visitor guest", status: "Guest" }, zoneId)).ok, true, "guest is recorded at the host, not a browser-supplied zone");
+  const [other] = await db.select().from(events).where(and(eq(events.name, "Hosted fellowship"), eq(events.hostZoneId, zoneId)));
+  assert.equal((await recordTabletAttendanceForProfile(db, { ...leader, role: "admin" }, other.id, memberId)).ok, true);
+  await assert.rejects(db.insert(events).values({ name: "Hosted fellowship", category: "other", date: today, hostZoneId: zoneId }));
+});

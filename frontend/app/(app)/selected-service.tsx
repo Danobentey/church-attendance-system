@@ -13,6 +13,7 @@ export type ServiceOption = {
   id: string;
   name: string;
   date?: string;
+  hostZoneId?: string | null;
   time?: string;
 };
 

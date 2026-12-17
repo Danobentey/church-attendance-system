@@ -1,5 +1,7 @@
+import { and, eq } from "drizzle-orm";
+import { personName } from "./person-name";
 import { db } from "@/app/lib/db";
-import { guests } from "@/app/lib/db/schema";
+import { guests, users } from "@/app/lib/db/schema";
 import { getProfile } from "@/app/lib/auth";
 import { getMembers } from "@/app/lib/members";
 
@@ -19,6 +21,12 @@ export async function getCheckInMembers(): Promise<CheckInPerson[]> {
   const profile = await getProfile();
   if (!profile || !["admin", "secretariat", "zonal_leader"].includes(profile.role)) return [];
   if (profile.role === "zonal_leader" && !profile.zoneId) return [];
+  if (profile.role === "zonal_leader") {
+    const members = await db.select({ id: users.id, firstName: users.firstName, lastName: users.lastName, fullName: users.fullName, phoneNumber: users.phoneNumber, zoneId: users.zoneId }).from(users)
+      .where(and(eq(users.role, "member"), eq(users.status, "active")));
+    // Visitors' names are needed at the host meeting, but their contact details are not.
+    return members.map(member => ({ id: member.id, name: personName(member.firstName, member.lastName, member.fullName), status: "Member" as const, phone: member.zoneId === profile.zoneId ? member.phoneNumber ?? undefined : undefined, zoneId: member.zoneId ?? undefined }));
+  }
   const rows = await getMembers(profile, {});
   return rows.map((m) => ({
     id: m.id,

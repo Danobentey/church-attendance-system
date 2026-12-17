@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   const fullName = profile.fullName || `${profile.firstName} ${profile.lastName ?? ""}`.trim();
   const initials = `${profile.firstName?.[0] ?? ""}${profile.lastName?.[0] ?? ""}`.toUpperCase();
 
-  return <SelectedServiceProvider selectionDay={churchDate()} initialOptions={selectableEvents.map((event) => ({ id: event.id, name: event.name, date: event.date }))} initialSelectedId={preferredEventId}>
+  return <SelectedServiceProvider selectionDay={churchDate()} initialOptions={selectableEvents.map((event) => ({ id: event.id, name: event.name, date: event.date, hostZoneId: event.hostZoneId }))} initialSelectedId={preferredEventId}>
     <ToastProvider>
       <a href="#main-content" className="skip-link">Skip to main content</a>
       <div className="app-shell">

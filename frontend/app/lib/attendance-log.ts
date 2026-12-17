@@ -1,8 +1,11 @@
 import { and, desc, eq, gte, ilike, isNotNull, lte, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/app/lib/db";
-import { attendance, events, guests, users } from "@/app/lib/db/schema";
+import { attendance, events, guests, users, zones } from "@/app/lib/db/schema";
 import type { getProfile } from "@/app/lib/auth";
 import { personName } from "./person-name";
+
+const homeZones = alias(zones, "home_zones");
 
 type Profile = Awaited<ReturnType<typeof getProfile>>;
 
@@ -12,6 +15,8 @@ export type AttendanceLogRow = {
   type: "Member" | "Guest";
   personId: string;
   service: string;
+  hostZoneName: string | null;
+  homeZoneName: string | null;
   eventDate: string;
   checkInTime: string;
   eventId: string;
@@ -73,6 +78,8 @@ export async function getAttendanceLog(
       id: attendance.id,
       eventId: attendance.eventId,
       eventName: events.name,
+      hostZoneName: zones.name,
+      homeZoneName: homeZones.name,
       eventDate: events.date,
       timestamp: attendance.timestamp,
       userId: attendance.userId,
@@ -85,6 +92,8 @@ export async function getAttendanceLog(
     })
     .from(attendance)
     .innerJoin(events, eq(attendance.eventId, events.id))
+    .leftJoin(homeZones, eq(attendance.homeZoneId, homeZones.id))
+    .leftJoin(zones, eq(events.hostZoneId, zones.id))
     .leftJoin(users, eq(attendance.userId, users.id))
     .leftJoin(guests, eq(attendance.guestId, guests.id))
     .where(and(...conditions))
@@ -100,7 +109,8 @@ export async function getAttendanceLog(
       name,
       type: isMember ? ("Member" as const) : ("Guest" as const),
       personId: (r.userId ?? r.guestId) ?? "",
-      service: r.eventName ?? "—",
+      service: r.hostZoneName ? `${r.eventName} · ${r.hostZoneName}` : r.eventName ?? "—",
+      hostZoneName: r.hostZoneName, homeZoneName: r.homeZoneName,
       eventDate: r.eventDate ?? "",
       checkInTime: r.timestamp
         ? new Date(r.timestamp).toLocaleTimeString("en-GB", {

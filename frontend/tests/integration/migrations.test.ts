@@ -92,7 +92,12 @@ async function assertUpgrade(client: postgres.Sql, data: Awaited<ReturnType<type
     const archived = archive.find(a => a.source_table === 'attendance' && a.source_id === original.id);
     const live = attendance.find(a => a.id === original.id);
     assert.ok(archived || live, "every original attendance ID survives live or archived");
-    assert.deepEqual(archived?.row_data ?? live?.data, original.data, "original values are recoverable exactly");
+    if (archived) assert.deepEqual(archived.row_data, original.data, "archived original values are recoverable exactly");
+    else {
+      const { home_zone_id, ...originalFields } = live!.data;
+      assert.equal(home_zone_id, original.data.user_id ? original.data.zone_id : null, "new home-zone snapshot is backfilled without changing recording zone");
+      assert.deepEqual(originalFields, original.data, "all original live values are unchanged");
+    }
   }
   for (const original of data.originalEvents.filter(e => e.id !== canonical)) {
     assert.deepEqual(archive.find(a => a.source_table === 'events' && a.source_id === original.id)?.row_data,

@@ -24,6 +24,7 @@ export const attendance = pgTable(
     zoneId: uuid("zone_id")
       .notNull()
       .references(() => zones.id),
+    homeZoneId: uuid("home_zone_id").references(() => zones.id),
     attendanceType: attendanceTypeEnum("attendance_type")
       .notNull()
       .default("in_person"),

@@ -92,7 +92,7 @@ export default function ServicesSetupForm({ services, defaultServiceId, canManag
                           {!service.active && <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800"><Pause size={10} aria-hidden="true" />Paused</span>}
                         </div>
                         <p className="mt-1.5 text-sm leading-relaxed text-zinc-600">{scheduleDescription(service.weekdays)}</p>
-                        <p className="mt-1 text-xs text-zinc-500">{SERVICE_CATEGORIES[service.category]}</p>
+                        <p className="mt-1 text-xs text-zinc-500">{SERVICE_CATEGORIES[service.category]}{service.perZone ? " · Separate meeting per zone" : ""}</p>
                       </div>
                     </div>
 
