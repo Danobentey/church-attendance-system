@@ -57,13 +57,15 @@ Or run the SQL by hand in Supabase **SQL Editor**: open each file under `backend
 
 ### 1.4 (Optional) Seed data
 
-To create zones and an admin user:
+To create an admin user (import real zones and members from the membership CSV afterward):
 
 ```bash
 cd backend
 # Set DATABASE_URL and SUPABASE_SERVICE_ROLE_KEY (Settings → API → service_role)
 npm run db:seed
 ```
+
+Demo zones and members are disabled by default. Keep `SEED_DEMO_DATA=false` for real data. The seeded `Ikeja` zone is test data; `Ikeja Central` is the real zone.
 
 The admin is created from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, so set both (with a strong password) before running `db:seed`.
 

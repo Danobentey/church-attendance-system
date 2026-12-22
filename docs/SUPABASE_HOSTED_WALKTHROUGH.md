@@ -78,9 +78,9 @@ Migrations create the tables and RLS policies on your hosted project.
 
 ---
 
-## Step 4: (Optional) Seed zones and admin user
+## Step 4: (Optional) Seed the admin user
 
-Seeding creates default zones (e.g. Egbeda, Ikeja, Surulere) and an admin user so you can log in after deploying.
+Seeding creates the admin user so you can log in after deploying. Normal setup does not create sample zones or members. Import the real membership CSV separately. `Ikeja Central` is the real zone; `Ikeja` and its seeded members are test data. Disposable development databases may opt into sample data with `SEED_DEMO_DATA=true`; keep it false for real data.
 
 1. In the dashboard, go to **Settings** → **API** and copy the **service_role** key (Reveal → Copy).
 2. In your terminal, from the **backend** folder, set both `DATABASE_URL` (direct, port 5432) and `SUPABASE_SERVICE_ROLE_KEY`, then run the seed:

@@ -14,15 +14,19 @@ async function seed() {
 
   console.log("Seeding database...");
 
-  // Seed zones
-  await db
-    .insert(zones)
-    .values([
-      { name: "Egbeda", abbreviation: "EGB" },
-      { name: "Ikeja", abbreviation: "IKJ" },
-      { name: "Surulere", abbreviation: "SRL" },
-    ])
-    .onConflictDoNothing();
+  // Normal setup creates only the admin; demo fixtures require an explicit opt-in.
+  const seedDemoData = process.env.SEED_DEMO_DATA === "true";
+  // Seed test zones only when explicitly requested.
+  if (seedDemoData) {
+    await db
+      .insert(zones)
+      .values([
+        { name: "Egbeda", abbreviation: "EGB" },
+        { name: "Ikeja", abbreviation: "IKJ" },
+        { name: "Surulere", abbreviation: "SRL" },
+      ])
+      .onConflictDoNothing();
+  }
 
   const zoneRows = await db.select({ id: zones.id, name: zones.name }).from(zones);
   console.log(`Zones available: ${zoneRows.length}`);
@@ -78,7 +82,7 @@ async function seed() {
     .from(users)
     .where(eq(users.role, "member"));
 
-  if (existingMembers.length === 0 && egbeda && ikeja) {
+  if (seedDemoData && existingMembers.length === 0 && egbeda && ikeja) {
     await createMember({
       firstName: "John",
       lastName: "Doe",
@@ -99,7 +103,7 @@ async function seed() {
     });
     console.log("Seeded 3 sample members.");
   } else {
-    console.log("Members already exist or zones missing, skipping member seed.");
+    console.log(seedDemoData ? "Members already exist or demo zones missing, skipping member seed." : "Demo members disabled. Import real membership data separately.");
   }
 
   console.log("Seeding completed.");
