@@ -26,3 +26,11 @@ All writes for one import run in a transaction, including zones and audit record
 Run `npm run db:migrate` in `backend/` before using the updated app. The new migration preserves existing rows, adds `full_name`, and makes missing member phone/last-name values nullable. Keep the backend and frontend schema copies aligned.
 
 From `frontend/`, run `npm test`, `npm run test:integration`, `npm run typecheck`, `npm run lint -- app tests`, and `npm run build`. Integration tests create and remove temporary local databases. To additionally verify a supplied file locally, set `MEMBERS_IMPORT_TEST_CSV` to its absolute path when running integration tests. The file is read only into the disposable test database and is not committed as a test fixture.
+
+## Removing the confirmed Ikeja demo records
+
+`backend/scripts/cleanup-demo-ikeja.sql` removes only the exact `Ikeja` test zone and its member records, linked member attendance, and hosted test services. It never merges them into `Ikeja Central`. Verify the target database and take a full backup first. This script requires migration 0011.
+
+The transaction stops if the test zone has staff, login accounts, attendance belonging to other people, or conflicting archive snapshots. It archives exact originals in the private `service_history_archive` table with reason `approved_test_ikeja_cleanup`, then checks that the real `Ikeja Central` zone and all its user records are unchanged. Repeating the script after removal makes no changes. Archived records and the backup provide recovery paths; a database administrator should restore dependencies in order when restoring them.
+
+Local cleanup removed one zone, one member, one attendance record, and one hosted test service, preserving all 24 Ikeja Central members. Hosted data must be inspected independently before applying any cleanup; do not assume the datasets match.

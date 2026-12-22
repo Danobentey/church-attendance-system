@@ -1,6 +1,6 @@
 import { pgTable, varchar, uuid, jsonb, timestamp, primaryKey } from "drizzle-orm/pg-core";
 
-/** Original rows retained by the duplicate-service upgrade; server/admin backup access only. */
+/** Original rows retained by service reconciliation and approved test-data cleanup; server/admin backup access only. */
 export const serviceHistoryArchive = pgTable("service_history_archive", {
   sourceTable: varchar("source_table", { length: 50 }).notNull(),
   sourceId: uuid("source_id").notNull(),
