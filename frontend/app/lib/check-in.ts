@@ -1,5 +1,7 @@
+import { and, eq } from "drizzle-orm";
+import { personName } from "./person-name";
 import { db } from "@/app/lib/db";
-import { guests } from "@/app/lib/db/schema";
+import { guests, users } from "@/app/lib/db/schema";
 import { getProfile } from "@/app/lib/auth";
 import { getMembers } from "@/app/lib/members";
 
@@ -17,11 +19,18 @@ export type CheckInPerson = {
  */
 export async function getCheckInMembers(): Promise<CheckInPerson[]> {
   const profile = await getProfile();
-  if (!profile) return [];
+  if (!profile || !["admin", "secretariat", "zonal_leader"].includes(profile.role)) return [];
+  if (profile.role === "zonal_leader" && !profile.zoneId) return [];
+  if (profile.role === "zonal_leader") {
+    const members = await db.select({ id: users.id, firstName: users.firstName, lastName: users.lastName, fullName: users.fullName, phoneNumber: users.phoneNumber, zoneId: users.zoneId }).from(users)
+      .where(and(eq(users.role, "member"), eq(users.status, "active")));
+    // Visitors' names are needed at the host meeting, but their contact details are not.
+    return members.map(member => ({ id: member.id, name: personName(member.firstName, member.lastName, member.fullName), status: "Member" as const, phone: member.zoneId === profile.zoneId ? member.phoneNumber ?? undefined : undefined, zoneId: member.zoneId ?? undefined }));
+  }
   const rows = await getMembers(profile, {});
   return rows.map((m) => ({
     id: m.id,
-    name: `${m.firstName} ${m.lastName}`.trim(),
+    name: m.fullName,
     phone: m.phoneNumber ?? undefined,
     status: "Member" as const,
     zoneId: m.zoneId ?? undefined,
@@ -33,7 +42,8 @@ export async function getCheckInMembers(): Promise<CheckInPerson[]> {
  */
 export async function getCheckInGuests(): Promise<CheckInPerson[]> {
   const profile = await getProfile();
-  if (!profile) return [];
+  if (!profile || !["admin", "secretariat", "zonal_leader"].includes(profile.role)) return [];
+  if (profile.role === "zonal_leader" && !profile.zoneId) return [];
   const rows = await db
     .select({
       id: guests.id,

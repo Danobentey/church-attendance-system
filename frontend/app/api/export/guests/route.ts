@@ -2,10 +2,14 @@ import { getProfile } from "@/app/lib/auth";
 import { db } from "@/app/lib/db";
 import { guests } from "@/app/lib/db/schema";
 import { logAuditEvent } from "@/app/lib/audit";
+import { csvCell } from "@/app/lib/csv";
 
 export async function GET() {
   const profile = await getProfile();
   if (!profile) return new Response("Unauthorized", { status: 401 });
+  if (profile.role !== "admin" && profile.role !== "secretariat") {
+    return new Response("Forbidden", { status: 403 });
+  }
   await logAuditEvent(profile.id, "export", { targetType: "guests" });
 
   const rows = await db
@@ -23,14 +27,9 @@ export async function GET() {
   const header = "First name,Last name,Email,Phone,Congregation,Address\n";
   const body = rows
     .map((r) =>
-      [
-        (r.firstName ?? "").replace(/"/g, '""'),
-        (r.lastName ?? "").replace(/"/g, '""'),
-        (r.email ?? "").replace(/"/g, '""'),
-        (r.phoneNumber ?? "").replace(/"/g, '""'),
-        (r.congregation ?? "").replace(/"/g, '""'),
-        (r.address ?? "").replace(/"/g, '""'),
-      ].map((c) => `"${c}"`).join(",")
+      [r.firstName, r.lastName, r.email, r.phoneNumber, r.congregation, r.address]
+        .map(csvCell)
+        .join(",")
     )
     .join("\n");
   const csv = header + body;

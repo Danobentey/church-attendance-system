@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getProfile } from "@/app/lib/auth";
 import { getDepartmentalReport } from "@/app/lib/reports";
 import { logAuditEvent } from "@/app/lib/audit";
+import { csvCell } from "@/app/lib/csv";
 
 export async function GET(request: NextRequest) {
   const profile = await getProfile();
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
   await logAuditEvent(profile.id, "export", { targetType: "report_departmental", metadata: { from, to } });
   const header = "Zone,Total attendance\n";
   const body = rows
-    .map((r) => `"${r.zoneName.replace(/"/g, '""')}",${r.total}`)
+    .map((r) => `${csvCell(r.zoneName)},${r.total}`)
     .join("\n");
   const csv = header + body;
 

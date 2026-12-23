@@ -1,16 +1,16 @@
+import PageHeader, { primaryButton } from "../_components/ui/PageHeader";
+import { churchDate, shiftDate } from "@/app/lib/church-date";
 import Link from "next/link";
 import { getProfile } from "@/app/lib/auth";
 import { getAttendanceLog } from "@/app/lib/attendance-log";
 import { getEventsInDateRange } from "@/app/lib/events";
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return churchDate();
 }
 
 function weekAgoIso(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 7);
-  return d.toISOString().slice(0, 10);
+  return shiftDate(churchDate(), -7);
 }
 
 export default async function AttendanceLogPage({
@@ -38,20 +38,13 @@ export default async function AttendanceLogPage({
             type === "member" ? "member" : type === "guest" ? "guest" : null,
           search: search || null,
         }),
-        getEventsInDateRange(profile, dateFrom, dateTo),
+        getEventsInDateRange(dateFrom, dateTo),
       ])
     : [[], []];
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Attendance Log</h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            View attendance records by date range and service.
-          </p>
-        </div>
-        <a
+      <PageHeader eyebrow="Insights" title="Attendance log" description="Find attendance records by date, service, and person." actions={<a
           href={`/api/attendance-log/export?${new URLSearchParams({
             dateFrom,
             dateTo,
@@ -59,11 +52,10 @@ export default async function AttendanceLogPage({
             ...(type && { type }),
             ...(search && { search }),
           }).toString()}`}
-          className="h-10 shrink-0 rounded-md bg-zinc-900 px-4 text-sm font-semibold text-white hover:bg-zinc-800 inline-flex items-center justify-center"
+          className={primaryButton}
         >
           Export (CSV)
-        </a>
-      </div>
+        </a>} />
 
       <div className="rounded-xl border border-zinc-200 bg-white p-4">
         <form method="get" action="/attendance-log" className="grid gap-3 lg:grid-cols-4">
@@ -147,40 +139,16 @@ export default async function AttendanceLogPage({
           </div>
         </form>
 
-        <div className="mt-4 overflow-hidden rounded-lg border border-zinc-200">
-          <div className="grid grid-cols-12 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-600">
-            <div className="col-span-4">Name</div>
-            <div className="col-span-2">Type</div>
-            <div className="col-span-4">Service</div>
-            <div className="col-span-2">Check-in time</div>
-          </div>
-
-          {rows.length === 0 ? (
-            <div className="border-t border-zinc-200 px-3 py-6 text-center text-sm text-zinc-500">
-              No attendance records match the selected filters.
-            </div>
-          ) : (
-            rows.map((r) => (
-              <div
-                key={r.id}
-                className="grid grid-cols-12 items-center border-t border-zinc-200 px-3 py-2"
-              >
-                <div className="col-span-4">
-                  <Link
-                    href={`/people/${r.personId}`}
-                    className="text-sm font-semibold hover:underline"
-                  >
-                    {r.name}
-                  </Link>
-                </div>
-                <div className="col-span-2 text-sm text-zinc-700">{r.type}</div>
-                <div className="col-span-4 text-sm text-zinc-700">{r.service}</div>
-                <div className="col-span-2 text-sm text-zinc-700">
-                  {r.eventDate} {r.checkInTime}
-                </div>
-              </div>
-            ))
-          )}
+        <div className="table-scroll mt-5 border border-zinc-200" tabIndex={0} role="region" aria-label="Attendance records">
+          <table className="data-table data-table-stack">
+            <caption className="sr-only">Attendance records for the selected date range</caption>
+            <thead><tr><th scope="col">Person</th><th scope="col">Type</th><th scope="col">Service</th><th scope="col">Check-in</th></tr></thead>
+            <tbody>{rows.length ? rows.map((row) => <tr key={row.id}>
+              <td data-label="Person"><Link href={`/people/${row.personId}`}>{row.name}</Link>{row.homeZoneName && <p className="mt-1 text-xs text-zinc-500">Home zone: {row.homeZoneName}</p>}</td>
+              <td data-label="Type"><span className={`data-badge ${row.type === "Guest" ? "data-badge-neutral" : ""}`}>{row.type}</span></td>
+              <td data-label="Service">{row.service}</td><td data-label="Check-in"><time dateTime={row.eventDate}>{row.eventDate}</time><span className="ml-2 text-xs text-zinc-500">{row.checkInTime}</span></td>
+            </tr>) : <tr><td colSpan={4}><p className="py-8 text-center text-zinc-500">No attendance matches these filters. Try a different date or service.</p></td></tr>}</tbody>
+          </table>
         </div>
       </div>
     </div>

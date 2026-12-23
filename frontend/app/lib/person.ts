@@ -2,6 +2,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/app/lib/db";
 import { attendance, events, guests, users, zones } from "@/app/lib/db/schema";
 import type { getProfile } from "@/app/lib/auth";
+import { personName } from "./person-name";
 
 type Profile = Awaited<ReturnType<typeof getProfile>>;
 
@@ -41,6 +42,7 @@ export async function getPersonById(
     .select({
       id: users.id,
       firstName: users.firstName,
+      fullName: users.fullName,
       lastName: users.lastName,
       phoneNumber: users.phoneNumber,
       email: users.email,
@@ -67,6 +69,7 @@ export async function getPersonById(
       })
       .from(attendance)
       .innerJoin(events, eq(attendance.eventId, events.id))
+    .leftJoin(zones, eq(events.hostZoneId, zones.id))
       .where(eq(attendance.userId, personId))
       .then((rows) => rows[0]?.lastDate ?? null);
 
@@ -74,8 +77,8 @@ export async function getPersonById(
       id: u.id,
       type: "member",
       firstName: u.firstName,
-      lastName: u.lastName,
-      fullName: `${u.firstName} ${u.lastName}`.trim(),
+      lastName: u.lastName ?? "",
+      fullName: personName(u.firstName, u.lastName, u.fullName),
       phoneNumber: u.phoneNumber,
       email: u.email ?? null,
       address: u.address ?? null,
@@ -112,6 +115,7 @@ export async function getPersonById(
       })
       .from(attendance)
       .innerJoin(events, eq(attendance.eventId, events.id))
+    .leftJoin(zones, eq(events.hostZoneId, zones.id))
       .where(eq(attendance.guestId, personId))
       .then((rows) => rows[0]?.lastDate ?? null);
 
@@ -165,10 +169,12 @@ export async function getPersonAttendanceHistory(
     .select({
       eventDate: events.date,
       eventName: events.name,
+      hostZoneName: zones.name,
       timestamp: attendance.timestamp,
     })
     .from(attendance)
     .innerJoin(events, eq(attendance.eventId, events.id))
+    .leftJoin(zones, eq(events.hostZoneId, zones.id))
     .where(
       isMember ? eq(attendance.userId, personId) : eq(attendance.guestId, personId)
     )
@@ -176,7 +182,7 @@ export async function getPersonAttendanceHistory(
 
   const entries: AttendanceHistoryEntry[] = rows.map((r) => ({
     date: r.eventDate ?? "",
-    serviceName: r.eventName ?? "—",
+    serviceName: r.hostZoneName ? `${r.eventName} · ${r.hostZoneName}` : r.eventName ?? "—",
     checkInTime: r.timestamp
       ? new Date(r.timestamp).toLocaleTimeString("en-GB", {
           hour: "2-digit",

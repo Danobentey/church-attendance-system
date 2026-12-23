@@ -57,7 +57,7 @@ Or run the SQL by hand in Supabase **SQL Editor**: open each file under `backend
 
 ### 1.4 (Optional) Seed data
 
-To create zones and an admin user:
+To create an admin user (import real zones and members from the membership CSV afterward):
 
 ```bash
 cd backend
@@ -65,7 +65,9 @@ cd backend
 npm run db:seed
 ```
 
-Admin users (change in production): **admin@church.org** / **admin123456**, or **dan@gmail.com** / **Dinn5678** (both seeded by `db:seed`).
+Demo zones and members are disabled by default. Keep `SEED_DEMO_DATA=false` for real data. The seeded `Ikeja` zone is test data; `Ikeja Central` is the real zone.
+
+The admin is created from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, so set both (with a strong password) before running `db:seed`.
 
 ### 1.5 Auth settings (production URL)
 
@@ -114,6 +116,12 @@ Apply these to **Production** (and **Preview** if you want staging/preview deplo
 ---
 
 ## 3. After first deploy
+
+### Sign-in troubleshooting
+
+- If the browser shows `Failed to fetch`, CORS warnings, and HTTP **526** from the Supabase auth endpoint, investigate the upstream TLS failure first. A 526 response can lack CORS headers; changing redirect URLs or adding CORS response headers to Next.js does not repair it. Confirm that the hosted Supabase project is running and that Vercel's `NEXT_PUBLIC_SUPABASE_URL` is exactly the project's URL from its dashboard. The public key must belong to the same project. Check both Preview and Production environment scopes, then redeploy after correcting variables. If the correct hosted endpoint still returns 526, contact Supabase support about its origin certificate. Do not disable TLS verification.
+- A blocked `https://vercel.live/_next-live/feedback/feedback.js` is Vercel Toolbar being blocked by the app's CSP, independently of authentication. If preview feedback is unnecessary, set `VERCEL_PREVIEW_FEEDBACK_ENABLED=0` for Preview in Vercel and redeploy. If needed, configure the documented [Vercel Toolbar CSP sources](https://vercel.com/docs/vercel-toolbar/managing-toolbar#using-a-content-security-policy).
+- The application declares a light color scheme. If it appears inverted/dark unexpectedly, compare in a browser profile without color-changing extensions or forced-dark settings.
 
 1. In Supabase **Authentication → URL Configuration**, set **Site URL** and **Redirect URLs** to your Vercel URL(s).
 2. Test login (e.g. with the seeded admin user if you ran `db:seed`).

@@ -108,10 +108,7 @@ Redirect or render based on `profile.role` (admin, secretariat, zonal_leader). M
 
 After running backend migrations and seed:
 
-- **Email:** `admin@church.org` or `dan@gmail.com` (after seed)  
-- **Password:** `admin123456` or `Dinn5678` respectively  
-
-Use this to sign in via Supabase Auth in the frontend. Change the password in production.
+The seed creates the admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `backend/.env`. Use it to sign in via Supabase Auth in the frontend.
 
 ---
 

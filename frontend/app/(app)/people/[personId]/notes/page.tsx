@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader, { secondaryButton } from "../../../_components/ui/PageHeader";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -11,9 +12,7 @@ type Note = {
   text: string;
 };
 
-const initialNotes: Note[] = [
-  { id: "n1", author: "Admin", date: "—", text: "Sample note." },
-];
+const initialNotes: Note[] = [];
 
 export default function NotesPage() {
   const params = useParams();
@@ -41,36 +40,25 @@ export default function NotesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="text-xs text-zinc-500">Notes</div>
-          <h1 className="text-2xl font-semibold">Person {personId}</h1>
-        </div>
-        <Link
-          href={`/people/${personId}`}
-          className="h-10 rounded-md border border-zinc-200 bg-white px-4 text-center text-sm font-semibold leading-10 hover:bg-zinc-50"
-        >
-          Back to profile
-        </Link>
-      </div>
+      <PageHeader eyebrow="Person profile" title="Notes" description="Write a temporary follow-up or reminder for this person." actions={<Link href={`/people/${personId}`} className={secondaryButton}>Back to profile</Link>} />
+      <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Notes in this view are temporary and clear when you leave. They are not saved to the person’s record.</p>
 
       <div className="rounded-xl border border-zinc-200 bg-white p-4">
         <div className="mb-3 text-sm font-semibold">Add note</div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
+        <form onSubmit={(event) => { event.preventDefault(); addNote(); }} className="flex flex-col gap-2 sm:flex-row">
+          <input aria-label="Temporary note" name="note" required
             value={text}
             onChange={(e) => setText(e.target.value)}
             className="h-10 flex-1 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
             placeholder="Type a note (follow-up, prayer, etc.)"
           />
           <button
-            type="button"
-            onClick={addNote}
+            type="submit"
             className="h-10 rounded-md bg-zinc-900 px-4 text-sm font-semibold text-white hover:bg-zinc-800"
           >
             Add
           </button>
-        </div>
+        </form>
 
         <div className="mt-5 flex flex-col gap-2">
           {notes.map((n) => (

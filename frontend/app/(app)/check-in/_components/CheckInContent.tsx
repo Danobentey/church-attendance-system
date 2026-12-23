@@ -1,11 +1,13 @@
 "use client";
 
+import PageHeader from "../../_components/ui/PageHeader";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelectedService } from "../../selected-service";
 import { useToast } from "../../_components/Toast";
-import { recordAttendance } from "@/app/lib/check-in-actions";
+import { getCheckedInPeople, recordAttendance } from "@/app/lib/check-in-actions";
 import type { CheckInPerson } from "@/app/lib/check-in";
+import { matchesPersonSearch } from "@/app/lib/person-search";
 import {
   AlertTriangle,
   CalendarPlus,
@@ -22,35 +24,43 @@ function personKey(p: CheckInPerson): string {
 }
 
 type CheckInContentProps = {
+  canUseTabletMode: boolean;
+  restrictToZone: boolean;
+  zoneOptions: { id: string; name: string }[];
+  initialZoneId: string;
   initialMembers: CheckInPerson[];
   initialGuests: CheckInPerson[];
 };
 
 export default function CheckInContent({
+  zoneOptions, initialZoneId, canUseTabletMode, restrictToZone,
   initialMembers,
   initialGuests,
 }: CheckInContentProps) {
   const { selectedService, selectedServiceId } = useSelectedService();
   const { showToast } = useToast();
+  const [guestZoneId, setGuestZoneId] = useState(initialZoneId);
   const [tab, setTab] = useState<"Members" | "Guests">("Members");
   const [query, setQuery] = useState("");
-  const [checkedInIds, setCheckedInIds] = useState<Set<string>>(() => new Set());
+  const [checkedIn, setCheckedIn] = useState<{ eventId: string; ids: Set<string> }>({ eventId: "", ids: new Set() });
+  const checkedInIds = useMemo(() => checkedIn.eventId === selectedServiceId ? checkedIn.ids : new Set<string>(), [checkedIn, selectedServiceId]);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
 
   useEffect(() => {
-    setCheckedInIds(new Set());
-  }, [selectedServiceId]);
+    if (!selectedServiceId) return;
+    let cancelled = false;
+    getCheckedInPeople(selectedServiceId).then((ids) => {
+      if (!cancelled) setCheckedIn({ eventId: selectedServiceId, ids: new Set(ids) });
+    }).catch(() => { if (!cancelled) showToast("Could not load existing check-ins. Refresh to retry."); });
+    return () => { cancelled = true; };
+  }, [selectedServiceId, showToast]);
 
   const results = useMemo(() => {
     const list = tab === "Members" ? initialMembers : initialGuests;
-    const notCheckedIn = list.filter((p) => !checkedInIds.has(personKey(p)));
-    const q = query.trim().toLowerCase();
-    if (!q) return notCheckedIn;
-    return notCheckedIn.filter((p) => {
-      const hay = `${p.name} ${p.phone ?? ""}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [query, tab, initialMembers, initialGuests, checkedInIds]);
+    const notCheckedIn = list.filter(p => !checkedInIds.has(personKey(p)) &&
+      (tab !== "Members" || !restrictToZone || selectedService?.hostZoneId === initialZoneId || p.zoneId === initialZoneId));
+    return notCheckedIn.filter((p) => matchesPersonSearch(query, p.name, p.phone));
+  }, [query, tab, initialMembers, initialGuests, checkedInIds, restrictToZone, initialZoneId, selectedService]);
 
   const checkIn = useCallback(
     async (person: CheckInPerson) => {
@@ -60,26 +70,26 @@ export default function CheckInContent({
       }
       const key = personKey(person);
       setSubmittingId(key);
-      const result = await recordAttendance(selectedServiceId, person);
-      setSubmittingId(null);
-      if (result.ok) {
-        showToast(`${person.name} checked in`);
-        setCheckedInIds((prev) => new Set(prev).add(key));
-      } else {
-        showToast(result.error);
+      try {
+        const result = await recordAttendance(selectedServiceId, person, guestZoneId);
+        if (result.ok) {
+          showToast(`${person.name} checked in`);
+          setCheckedIn((prev) => ({ eventId: selectedServiceId, ids: new Set(prev.eventId === selectedServiceId ? prev.ids : []).add(key) }));
+        } else {
+          showToast(result.error);
+        }
+      } catch {
+        showToast("Could not record attendance. Please try again.");
+      } finally {
+        setSubmittingId(null);
       }
     },
-    [selectedServiceId, showToast]
+    [selectedServiceId, showToast, guestZoneId]
   );
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Check-in</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Search and check in quickly during service.
-        </p>
-      </div>
+      <PageHeader eyebrow="Service" title="Check-in" description="Find a member or guest and record their attendance for the selected service." actions={canUseTabletMode ? <Link href="/tablet" className="ui-button ui-button-secondary">Tablet mode</Link> : undefined} />
 
       {/* Service warning banner */}
       {!selectedServiceId ? (
@@ -111,25 +121,27 @@ export default function CheckInContent({
             <p className="text-xs text-emerald-600 font-medium">Active service</p>
             <p className="text-sm font-semibold text-emerald-900">
               {selectedService?.name}
+              {selectedService?.date ? ` · ${selectedService.date}` : ""}
               {selectedService?.time ? ` · ${selectedService.time}` : ""}
             </p>
           </div>
           <Link
-            href="/services/today"
+            href="#current-service"
             className="shrink-0 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
           >
-            Change
+            Change service
           </Link>
         </div>
       )}
 
+      {tab === "Guests" && !selectedService?.hostZoneId && <div><label htmlFor="guest-zone" className="block text-sm font-medium">Guest recording zone</label><select id="guest-zone" value={guestZoneId} onChange={(e) => setGuestZoneId(e.target.value)} className="mt-1 min-h-12 rounded-md border border-zinc-400 px-3 text-base"><option value="">Select a zone</option>{zoneOptions.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}</select></div>}
       <div className="rounded-xl border border-zinc-200 bg-white shadow-sm">
         {/* Tabs + action buttons */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3">
-          <div className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1">
+          <div className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1" role="group" aria-label="People to check in">
             <button
               type="button"
-              onClick={() => setTab("Members")}
+              onClick={() => setTab("Members")} aria-pressed={tab === "Members"}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold transition-all ${
                 tab === "Members"
                   ? "bg-white text-zinc-900 shadow-sm"
@@ -141,7 +153,7 @@ export default function CheckInContent({
             </button>
             <button
               type="button"
-              onClick={() => setTab("Guests")}
+              onClick={() => setTab("Guests")} aria-pressed={tab === "Guests"}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold transition-all ${
                 tab === "Guests"
                   ? "bg-white text-zinc-900 shadow-sm"
@@ -175,7 +187,7 @@ export default function CheckInContent({
         <div className="px-4 py-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-            <input
+            <input type="search" aria-label="Search people by name or phone"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by name or phone number"
@@ -217,7 +229,7 @@ export default function CheckInContent({
                     className="flex items-center justify-between gap-3 py-3 first:pt-0"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-zinc-900">
+                      <p className="break-words text-sm font-semibold text-zinc-900">
                         {p.name}
                       </p>
                       <p className="text-xs text-zinc-400">
@@ -229,7 +241,8 @@ export default function CheckInContent({
                     <button
                       type="button"
                       onClick={() => checkIn(p)}
-                      disabled={!selectedServiceId || isSubmitting}
+                      aria-label={`Check in ${p.name}`}
+                      disabled={checkedIn.eventId !== selectedServiceId || !selectedServiceId || isSubmitting}
                       className="shrink-0 flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {isSubmitting ? (
@@ -247,9 +260,7 @@ export default function CheckInContent({
         </div>
       </div>
 
-      <p className="text-xs text-zinc-400 text-center">
-        Tip: this page is optimized for fast keyboard search and large touch targets.
-      </p>
+      <p className="text-xs text-zinc-500 text-center">Attendance saves as each person checks in.</p>
     </div>
   );
 }

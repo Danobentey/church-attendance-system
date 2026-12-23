@@ -10,12 +10,14 @@ type EditPersonFormProps = {
   personId: string;
   person: PersonProfile;
   zoneOptions: ZoneOption[];
+  canMoveZone: boolean;
 };
 
 export default function EditPersonForm({
   personId,
   person,
   zoneOptions,
+  canMoveZone,
 }: EditPersonFormProps) {
   const [firstName, setFirstName] = useState(person.firstName);
   const [lastName, setLastName] = useState(person.lastName);
@@ -45,14 +47,14 @@ export default function EditPersonForm({
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4">
-        <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
+    <div className="surface max-w-3xl p-5 sm:p-7">
+        <form onSubmit={handleSubmit} className="grid gap-5 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium" htmlFor="firstName">
               First name
             </label>
             <input
-              id="firstName"
+              id="firstName" name="firstName" autoComplete="given-name"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
@@ -61,27 +63,27 @@ export default function EditPersonForm({
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium" htmlFor="lastName">
-              Last name
+              Last name {person.role === "member" ? "(optional)" : ""}
             </label>
             <input
-              id="lastName"
+              id="lastName" name="lastName" autoComplete="family-name"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
-              required
+              required={person.role !== "member"}
             />
           </div>
 
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium" htmlFor="phone">
-              Phone {person.type === "guest" ? "(optional)" : ""}
+              Phone {person.type === "guest" || person.role === "member" ? "(optional)" : ""}
             </label>
             <input
-              id="phone"
+              id="phone" name="phone" type="tel" autoComplete="tel"
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
-              required={person.type === "member"}
+              required={person.type === "member" && person.role !== "member"}
             />
           </div>
 
@@ -90,7 +92,7 @@ export default function EditPersonForm({
               Email (optional)
             </label>
             <input
-              id="email"
+              id="email" name="email" autoComplete="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -103,14 +105,14 @@ export default function EditPersonForm({
               Address (optional)
             </label>
             <input
-              id="address"
+              id="address" name="address" autoComplete="street-address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               className="h-10 rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900"
             />
           </div>
 
-          {person.type === "member" ? (
+          {person.type === "member" && canMoveZone ? (
             <div className="flex flex-col gap-1 sm:col-span-2">
               <label className="text-sm font-medium" htmlFor="zoneId">
                 Department / Unit (Zone)

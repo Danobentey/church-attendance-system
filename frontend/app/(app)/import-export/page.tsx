@@ -1,17 +1,17 @@
+import PageHeader from "../_components/ui/PageHeader";
 import { getProfile } from "@/app/lib/auth";
 import ImportExportContent from "./_components/ImportExportContent";
 
 export default async function ImportExportPage() {
-  await getProfile();
+  const profile = await getProfile();
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Import & Export</h1>
-        <p className="mt-1 text-sm text-zinc-600">Bulk data management.</p>
-      </div>
+      <PageHeader eyebrow="Data" title="Import & export" description="Bring your member records in or download your church data." />
 
-      <ImportExportContent />
+      <ImportExportContent canExportGuests={profile?.role !== "zonal_leader"} canCreateZones={profile?.role === "admin"} />
     </div>
   );
 }
+
+export const metadata = { title: "Import & export | Church Attendance" };

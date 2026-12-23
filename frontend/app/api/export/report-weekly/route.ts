@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getProfile } from "@/app/lib/auth";
 import { getWeeklyAttendanceReport } from "@/app/lib/reports";
 import { logAuditEvent } from "@/app/lib/audit";
+import { csvCell } from "@/app/lib/csv";
 
 export async function GET(request: NextRequest) {
   const profile = await getProfile();
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
   await logAuditEvent(profile.id, "export", { targetType: "report_weekly", metadata: { week } });
   const header = "Date,Service,Zone,Total\n";
   const body = rows
-    .map((r) => `${r.eventDate},"${r.eventName.replace(/"/g, '""')}","${(r.zoneName ?? "").replace(/"/g, '""')}",${r.total}`)
+    .map((r) => `${r.eventDate},${csvCell(r.eventName)},${csvCell(r.zoneName)},${r.total}`)
     .join("\n");
   const csv = header + body;
 

@@ -93,8 +93,8 @@ export default function FollowUpListContent({ initialItems }: Props) {
           <Filter className="h-4 w-4" />
           Filters
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <select
+        <form aria-label="Filter follow-ups" onSubmit={(event) => { event.preventDefault(); applyFilters(); }} className="grid gap-3 sm:grid-cols-3">
+          <select aria-label="Follow-up category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             className="h-10 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-sm focus:border-zinc-900 focus:bg-white focus:outline-none"
@@ -106,21 +106,20 @@ export default function FollowUpListContent({ initialItems }: Props) {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
             <input
+              aria-label="Search follow-ups by name" type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && applyFilters()}
               placeholder="Search name"
               className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-10 pr-3 text-sm placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none"
             />
           </div>
           <button
-            type="button"
-            onClick={applyFilters}
+            type="submit"
             className="h-10 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white hover:bg-zinc-800"
           >
             Apply filters
           </button>
-        </div>
+        </form>
       </div>
 
       {/* Follow-up list */}
@@ -140,8 +139,8 @@ export default function FollowUpListContent({ initialItems }: Props) {
             {filteredItems.map((i) => (
               <div
                 key={i.id}
-                className={`flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-zinc-50 ${
-                  i.status === "Contacted" ? "opacity-60" : ""
+                className={`flex flex-col items-start justify-between gap-3 px-4 sm:flex-row sm:items-center py-3.5 transition-colors hover:bg-zinc-50 ${
+                  i.status === "Contacted" ? "bg-zinc-50" : ""
                 }`}
               >
                 <div className="min-w-0 flex-1">
@@ -209,7 +208,7 @@ export default function FollowUpListContent({ initialItems }: Props) {
       </div>
 
       <p className="text-xs text-zinc-400 text-center">
-        Status toggles are session-only. Persistence can be added in a later phase.
+        Contacted status is kept in this view only and resets when you leave the page.
       </p>
     </div>
   );

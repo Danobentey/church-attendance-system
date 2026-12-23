@@ -1,15 +1,15 @@
+import PageHeader, { secondaryButton } from "../../_components/ui/PageHeader";
+import { churchDate, shiftDate } from "@/app/lib/church-date";
 import Link from "next/link";
 import { getProfile } from "@/app/lib/auth";
 import { getAuditLog } from "@/app/lib/audit";
 import type { AuditAction } from "@/app/lib/audit";
 
 function defaultDateFrom(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 30);
-  return d.toISOString().slice(0, 10);
+  return shiftDate(churchDate(), -30);
 }
 function defaultDateTo(): string {
-  return new Date().toISOString().slice(0, 10);
+  return churchDate();
 }
 
 type Props = {
@@ -27,19 +27,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="text-xs text-zinc-500">Settings</div>
-          <h1 className="text-2xl font-semibold">Audit Log</h1>
-          <p className="mt-1 text-sm text-zinc-600">Read-only user activity.</p>
-        </div>
-        <Link
-          href="/settings"
-          className="h-10 rounded-md border border-zinc-200 bg-white px-4 text-center text-sm font-semibold leading-10 hover:bg-zinc-50"
-        >
-          Back
-        </Link>
-      </div>
+      <PageHeader eyebrow="Settings" title="Audit log" description="A read-only record of activity in your workspace." actions={<Link href="/settings" className={secondaryButton}>Back to settings</Link>} />
 
       <div className="rounded-xl border border-zinc-200 bg-white p-4">
         <form method="get" action="/settings/audit-log" className="grid gap-3 lg:grid-cols-4">
@@ -94,35 +82,20 @@ export default async function AuditLogPage({ searchParams }: Props) {
           </div>
         </form>
 
-        <div className="mt-4 overflow-hidden rounded-lg border border-zinc-200">
-          <div className="grid grid-cols-12 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-600">
-            <div className="col-span-3">Action</div>
-            <div className="col-span-3">User</div>
-            <div className="col-span-3">Timestamp</div>
-            <div className="col-span-3">IP</div>
-          </div>
-
-          {rows.length === 0 ? (
-            <div className="border-t border-zinc-200 px-3 py-6 text-center text-sm text-zinc-500">
-              No audit entries for this period.
-            </div>
-          ) : (
-            rows.map((r) => (
-              <div
-                key={r.id}
-                className="grid grid-cols-12 border-t border-zinc-200 px-3 py-2"
-              >
-                <div className="col-span-3 text-sm">{r.action}</div>
-                <div className="col-span-3 text-sm">{r.userDisplay ?? "—"}</div>
-                <div className="col-span-3 text-sm">
-                  {r.createdAt ? new Date(r.createdAt).toLocaleString() : "—"}
-                </div>
-                <div className="col-span-3 text-sm">{r.ipAddress ?? "—"}</div>
-              </div>
-            ))
-          )}
+        <div className="table-scroll mt-5 border border-zinc-200" tabIndex={0} role="region" aria-label="Staff activity">
+          <table className="data-table data-table-stack"><caption className="sr-only">Staff activity in the selected date range</caption>
+            <thead><tr><th scope="col">Action</th><th scope="col">Staff member</th><th scope="col">Date & time</th><th scope="col">IP address</th></tr></thead>
+            <tbody>{rows.length ? rows.map((row) => <tr key={row.id}>
+              <td data-label="Action"><span className="data-badge data-badge-neutral">{row.action.replaceAll("_", " ")}</span></td>
+              <td data-label="Staff member">{row.userDisplay ?? "Unknown user"}</td>
+              <td data-label="Date & time">{row.createdAt ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(row.createdAt)) : "—"}</td>
+              <td data-label="IP address" className="font-mono text-xs">{row.ipAddress ?? "Not recorded"}</td>
+            </tr>) : <tr><td colSpan={4}><p className="py-8 text-center text-zinc-500">No activity in this period.</p></td></tr>}</tbody>
+          </table>
         </div>
       </div>
     </div>
   );
 }
+
+export const metadata = { title: "Audit log | Church Attendance" };

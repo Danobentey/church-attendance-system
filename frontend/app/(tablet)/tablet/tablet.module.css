@@ -1,0 +1,18 @@
+.confirmation {
+  margin: auto;
+  width: min(90vw, 34rem);
+  max-height: 90dvh;
+  overflow-y: auto;
+  border: 1px solid #e4e4e7;
+  border-radius: 1.5rem;
+  padding: 2.5rem;
+  text-align: center;
+  background: white;
+  color: #202024;
+}
+.confirmation:modal { overscroll-behavior: contain; }
+.confirmation::backdrop {
+  background: rgb(0 0 0 / 55%);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

@@ -1,3 +1,4 @@
+import PageHeader from "../_components/ui/PageHeader";
 import Link from "next/link";
 import { getProfile } from "@/app/lib/auth";
 import {
@@ -33,16 +34,10 @@ export default async function AnalyticsPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Analytics</h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            Data-driven insights for the selected period.
-          </p>
-        </div>
-
-        <form method="get" action="/analytics" className="flex gap-2">
+      <PageHeader eyebrow="Insights" title="Analytics" description="Understand attendance patterns and changes over time." actions={<form method="get" action="/analytics" className="flex flex-wrap items-end gap-2">
+          <label htmlFor="analytics-range" className="sr-only">Reporting period</label>
           <select
+            id="analytics-range"
             name="range"
             defaultValue={range}
             className="h-10 rounded-md border border-zinc-300 bg-white px-3 text-sm"
@@ -57,8 +52,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
           >
             Apply
           </button>
-        </form>
-      </div>
+        </form>} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-zinc-200 bg-white p-4">
@@ -104,3 +98,5 @@ export default async function AnalyticsPage({ searchParams }: Props) {
     </div>
   );
 }
+
+export const metadata = { title: "Analytics | Church Attendance" };

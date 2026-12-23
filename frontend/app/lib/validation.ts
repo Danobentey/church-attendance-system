@@ -16,12 +16,12 @@ const optionalString = (max: number) =>
 
 export const CreateMemberSchema = z.object({
   firstName: nonEmptyString(100, "First name"),
-  lastName: nonEmptyString(100, "Last name"),
+  lastName: optionalString(100),
   phoneNumber: z
     .string()
     .min(7, "Phone number must be at least 7 characters")
     .max(20, "Phone number must be 20 characters or less")
-    .regex(/^[\d\s+\-()/]+$/, "Phone number contains invalid characters"),
+    .regex(/^[\d\s+\-()/]+$/, "Phone number contains invalid characters").optional().or(z.literal("")),
   email: z.string().email("Invalid email address").max(255).optional().or(z.literal("")),
   zoneId: z.string().uuid("Invalid zone"),
   address: optionalString(500),
@@ -49,7 +49,7 @@ export const CreateGuestSchema = z.object({
 
 export const UpdatePersonSchema = z.object({
   firstName: nonEmptyString(100, "First name"),
-  lastName: nonEmptyString(100, "Last name"),
+  lastName: optionalString(100),
   phoneNumber: z
     .string()
     .max(20)
@@ -109,6 +109,9 @@ export const CreateLoginableUserSchema = z.object({
     error: "Role must be admin, secretariat, or zonal_leader",
   }),
   zoneId: z.string().uuid("Invalid zone").optional().or(z.literal("")),
+}).refine((d) => d.role !== "zonal_leader" || !!d.zoneId, {
+  message: "Zone is required for zonal leaders",
+  path: ["zoneId"],
 });
 
 // ── Import schema ────────────────────────────────────────────────────────────
@@ -131,3 +134,13 @@ export function formatZodError(error: z.ZodError): string {
   if (issues.length === 0) return "Validation failed.";
   return issues.map((i) => i.message).join(". ");
 }
+
+export const RecurringServiceSchema = z.object({
+  perZone: z.boolean().default(false),
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1, "Service name is required").max(200),
+  category: z.enum(["church_service", "seminar", "lecture", "other"]),
+  weekdays: z.array(z.number().int().min(0).max(6)).min(1, "Select at least one weekday").max(7)
+    .transform((days) => [...new Set(days)].sort()),
+  active: z.boolean(),
+});
