@@ -16,6 +16,15 @@ async function main() {
   let database;
   try {
     const initial = await runtime.start(); assert.equal(initial.needsAdmin, true);
+    // Node's auth client bypasses browser CORS checks, so exercise preflight explicitly.
+    const preflight = await fetch(`${runtime.environment.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'OPTIONS', headers: { Origin: 'http://127.0.0.1:3417',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'apikey,authorization,content-type,x-client-info,x-supabase-api-version' },
+    });
+    assert.equal(preflight.status, 204);
+    assert.ok(['*', 'http://127.0.0.1:3417'].includes(preflight.headers.get('access-control-allow-origin')));
+    assert.ok(preflight.headers.get('access-control-allow-headers')?.toLowerCase().split(',').map(value => value.trim()).includes('apikey'));
     const email = `installer-${randomUUID()}@example.test`;
     const password = `Test-${randomUUID()}-local`;
     await runtime.createAdmin({ email, password });
