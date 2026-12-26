@@ -1,0 +1,64 @@
+name: Windows desktop installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [desktop/windows-installer]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.4'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npm ci
+        working-directory: desktop
+      - run: npm test
+        working-directory: desktop
+      - run: npm test
+        working-directory: frontend
+      - run: npm run typecheck
+        working-directory: frontend
+      - run: npm run dist:win
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify Windows installation and uninstall
+        shell: pwsh
+        run: |
+          $installer = (Get-ChildItem desktop/dist/*Setup.exe | Select-Object -First 1).FullName
+          $destination = Join-Path $env:RUNNER_TEMP 'ChurchAttendanceInstall'
+          $settings = Join-Path $env:LOCALAPPDATA 'COCIkejaAttendance'
+          New-Item -ItemType Directory -Force $settings | Out-Null
+          $sentinel = Join-Path $settings 'preserve-test.txt'
+          Set-Content $sentinel 'Existing local installation data'
+          $process = Start-Process $installer -ArgumentList @('/S', "/D=$destination") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
+          foreach ($file in @('COC Ikeja Attendance.exe', 'resources/local/node/node.exe', 'resources/local/app/server.js', 'resources/local/database-helper.cjs', 'resources/local/database/compose.yaml')) {
+            if (!(Test-Path (Join-Path $destination $file))) { throw "Installed file missing: $file" }
+          }
+          $uninstaller = (Get-ChildItem $destination/Uninstall*.exe | Select-Object -First 1).FullName
+          $process = Start-Process $uninstaller -ArgumentList '/S' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Uninstaller failed: $($process.ExitCode)" }
+          if (!(Test-Path $sentinel)) { throw 'Uninstall removed local installation data' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: COC-Ikeja-Windows-Installer
+          path: desktop/dist/*Setup.exe
+          if-no-files-found: error
+          retention-days: 14

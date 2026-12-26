@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
+import path from "node:path";
+const desktopBuild = process.env.DESKTOP_BUILD === "1";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const supabaseUrl = desktopBuild ? "http://127.0.0.1:55321" : process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 
 // Derive the hostname from the Supabase URL for CSP connect-src
 function supabaseHost(url: string): string {
@@ -63,9 +65,10 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: cspDirectives,
   },
-];
+].filter(header => !desktopBuild || header.key !== "Strict-Transport-Security");
 
 const nextConfig: NextConfig = {
+  ...(desktopBuild ? { output: "standalone", outputFileTracingRoot: path.resolve(process.cwd(), "..") } as const : {}),
   async headers() {
     return [
       {
