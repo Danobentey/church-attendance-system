@@ -34,14 +34,19 @@ export async function importSnapshot(sql:postgres.Sql,data:Snapshot){
   for(const kind of kinds){
    for(const wire of data.rows[kind]){
     const remote=project(kind,wire);let localId=lookup(links,kind,remote.id,'local')!;
-    let [existing]=await tx.unsafe(`select * from ${kind} where id=$1`,[localId]);
+    let existing:Record<string,unknown>|undefined;[existing]=await tx.unsafe(`select * from ${kind} where id=$1 for update`,[localId]);
     if(!existing && !links.some(l=>l.kind===kind&&l.remote_id===remote.id)){
      // Reconcile only exact unique keys, never fuzzy person-name matches.
-     if(kind==='zones')[existing]=await tx`select * from zones where name=${remote.name as string} and abbreviation=${remote.abbreviation as string}`;
-     if(kind==='recurring_services')[existing]=await tx`select * from recurring_services where lower(trim(name))=lower(trim(${remote.name as string}))`;
-     if(kind==='church_config')[existing]=await tx`select * from church_config order by created_at limit 1`;
-     if(kind==='users'&&remote.zone_identifier)[existing]=await tx`select * from users where role='member' and zone_identifier=${remote.zone_identifier as string}`;
+     if(kind==='zones')[existing]=await tx`select * from zones where name=${remote.name as string} and abbreviation=${remote.abbreviation as string} for update`;
+     if(kind==='recurring_services')[existing]=await tx`select * from recurring_services where lower(trim(name))=lower(trim(${remote.name as string})) for update`;
+     if(kind==='church_config')[existing]=await tx`select * from church_config order by created_at limit 1 for update`;
+     if(kind==='users'&&remote.zone_identifier)[existing]=await tx`select * from users where role='member' and zone_identifier=${remote.zone_identifier as string} for update`;
      if(existing)localId=String(existing.id);
+    }
+    if(kind==='events'&&!existing){
+     const event=translate(links,kind,remote,'local');
+     const [same]=await tx`select * from events where name=${event.name as string} and date=${event.date as string} and host_zone_id is not distinct from ${event.host_zone_id as string|null}::uuid for update`;
+     if(same){existing=same;localId=String(same.id);}
     }
     if(kind==='users'&&existing&&existing.role!=='member')throw new Error('A production member ID collides with a local staff account. No account was replaced.');
     if(!links.some(l=>l.kind===kind&&l.remote_id===remote.id))links.push({kind,local_id:localId,remote_id:String(remote.id)});
@@ -52,10 +57,7 @@ export async function importSnapshot(sql:postgres.Sql,data:Snapshot){
      const [staff]=await tx`select id from users where email=${local.email as string} and role<>'member' and id<>${localId}`;
      if(staff)local.email=null; // Keep a distinct member; never replace local login credentials.
     }
-    if(kind==='events'&&!existing){
-     const [same]=await tx`select id from events where name=${local.name as string} and date=${local.date as string} and host_zone_id is not distinct from ${local.host_zone_id as string|null}::uuid`;
-     if(same){localId=String(same.id);local.id=localId;const link=links.find(l=>l.kind===kind&&l.remote_id===remote.id)!;link.local_id=localId;}
-    }
+
     await saveRow(db,kind,local);
     await tx`insert into sync_links(kind,local_id,remote_id,baseline) values(${kind},${localId},${remote.id as string},${tx.json(remote)}) on conflict(kind,local_id) do update set remote_id=excluded.remote_id,baseline=excluded.baseline`;
    }

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { resolve,join } from 'node:path';
 import { mkdtempSync,readFileSync,writeFileSync,mkdirSync,copyFileSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { initializeDesktopSync } from './local-sync-state';
 import { migrateDatabase } from '../../backend/src/db/migrate-database';
 import { createHash } from 'node:crypto';
 import { importSnapshot,runSync,resolveConflict,syncStatus } from '../../frontend/app/lib/sync/local';
@@ -96,6 +97,20 @@ async function main(){
   };
   await importSnapshot(local,snapshotSchema.parse(json(await snapshot(cloud))),admin);
   assert.equal((await local`select count(*)::int as n from sync_changes`)[0].n,0,'imports must not echo back');
+  let releaseEdit=()=>{},notifyEdited=()=>{};
+  const edited=new Promise<void>(resolve=>{notifyEdited=resolve;});
+  const editHold=new Promise<void>(resolve=>{releaseEdit=resolve;});
+  const editing=local.begin(async transaction=>{const tx=transaction as unknown as ReturnType<typeof postgres>;await tx`update users set full_name='Concurrent local edit' where id=${member}`;notifyEdited();await editHold;});
+  await edited;
+  const downloading=importSnapshot(local,snapshotSchema.parse(json(await snapshot(cloud))));
+  try{
+   let waiting=false;
+   for(let attempt=0;attempt<80;attempt++){const [check]=await local`select exists(select 1 from pg_stat_activity where datname='sync_local' and wait_event_type='Lock' and query like '%users%') as waiting`;if(check.waiting){waiting=true;break;}await new Promise(resolve=>setTimeout(resolve,25));}
+   assert.ok(waiting,'download must acquire the row lock before deciding whether a local edit is pending');
+  }finally{releaseEdit();}
+  await editing;await downloading;
+  assert.equal((await local`select full_name from users where id=${member}`)[0].full_name,'Concurrent local edit');
+  await runSync(local,transport);
   await local`update users set full_name='Edited offline' where id=${member}`;
   await local`update guests set last_name='Edited guest' where id=${guest}`;
   await runSync(local,transport);
@@ -115,6 +130,10 @@ async function main(){
   const device2=await pairDevice(cloud,owner,'Second computer');secondDeviceToken=device2.token;
   await acceptAttendance(cloud,(await authenticateDevice(cloud,device2.token))!,duplicate);
   assert.equal((await cloud`select count(*)::int as n from attendance where event_id=${event} and user_id=${member}`)[0].n,1);
+  await runSync(local,transport);
+  const beforeRestart=(await local`select count(*)::int as n from sync_outbox`)[0].n;
+  await initializeDesktopSync(local);
+  assert.equal((await local`select count(*)::int as n from sync_outbox`)[0].n,beforeRestart,'restart must not enqueue downloaded production attendance');
   console.log('PASS: durable offline queue, dropped acknowledgement retry, and cross-device attendance deduplication.');
   await local`update users set full_name='Local conflict' where id=${member}`;
   await cloud`update users set full_name='Cloud conflict' where id=${member}`;
