@@ -32,7 +32,7 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {desktop && <aside className="border-b border-zinc-300 bg-zinc-100 px-4 py-2 text-center text-xs text-zinc-800">Local computer only · Cloud sync is not available in this version</aside>}
+        {desktop && <aside className="border-b border-zinc-300 bg-zinc-100 px-4 py-2 text-center text-xs text-zinc-800">Local workspace · Changes save on this computer · Manage production sync in Settings</aside>}
         {children}
       </body>
     </html>

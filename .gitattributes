@@ -1,3 +1,6 @@
 desktop/database/*.sql text eol=lf
 desktop/database/*.conf text eol=lf
 desktop/database/*.yaml text eol=lf
+
+backend/drizzle/*.sql text eol=lf
+docs/sql/*.sql text eol=lf

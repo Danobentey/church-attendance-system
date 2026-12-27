@@ -25,6 +25,8 @@ function redirectWithCookies(
 }
 
 export async function proxy(request: NextRequest) {
+  // These handlers authenticate device tokens or verified administrator tokens themselves.
+  if (request.nextUrl.pathname === "/api/sync/local") return NextResponse.next({ request });
   const response = NextResponse.next({ request });
   const { supabase, response: res } = createSupabaseProxyClient(
     request,

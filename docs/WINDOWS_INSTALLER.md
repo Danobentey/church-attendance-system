@@ -1,15 +1,16 @@
 # Windows local installer
 
-The desktop package runs the current attendance app independently on each Windows computer. Cloud synchronization is **not implemented**. The setup screen and packaged app explicitly display this limitation; local records are not uploaded automatically.
+The desktop package runs the current attendance app independently on each Windows computer. Version 0.2 supports opt-in direct Supabase synchronization. Records save locally first. See [Supabase sync setup](SUPABASE_SYNC.md) for production migration, pairing, offline queues, and conflict handling.
 
 ## Install and use
 
 1. Install Docker Desktop using its official Windows guide and start it in Linux-container mode. Windows must meet Docker Desktop's supported prerequisites. The installer does not silently install Docker or accept its terms.
-2. Run `COC-Ikeja-Attendance-0.1.0-Setup.exe`. It installs for the current Windows user and creates Start menu/desktop shortcuts.
+2. Run `COC-Ikeja-Attendance-0.2.0-Setup.exe`. It installs for the current Windows user and creates Start menu/desktop shortcuts.
 3. Open **COC Ikeja Attendance**, then choose **Start / retry setup**. First setup downloads the pinned database, authentication, and gateway container images, so it needs internet. Later starts use the existing images and local database.
 4. Create a local admin with an email and a 12–128 character password. This is a separate local account, not a copy of the hosted credentials. Setup never resets an existing admin password.
 5. Choose **Open attendance app**, sign in, and import the real membership CSV. The installer includes no member records, project `.env` files, or demo zones.
-6. Use Check-in or Tablet mode normally. This version is accessible only on the computer itself; it does not expose the database or app over the network.
+6. Optionally pair through **Settings → Production sync** after the production Supabase migration. Internet is needed for sync; offline records remain queued.
+7. Use Check-in or Tablet mode normally. This version is accessible only on the computer itself; it does not expose the database or app over the network.
 
 The first release is unsigned unless a release signing certificate is supplied during packaging. Windows identifies the publisher accordingly. Test the installer on a supported Windows machine before operational rollout.
 

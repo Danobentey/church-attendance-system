@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { LocalRuntime } = require('./local-runtime.cjs');
 
@@ -12,7 +13,7 @@ else {
   app.whenReady().then(() => {
     const dataDirectory = path.join(process.env.LOCALAPPDATA || app.getPath('appData'), 'COCIkejaAttendance');
     runtime = new LocalRuntime({ dataDirectory,
-      resourcesDirectory: app.isPackaged ? path.join(process.resourcesPath, 'local') : path.join(__dirname, '..', 'staging'),
+      resourcesDirectory: app.isPackaged ? path.join(process.resourcesPath, 'local') : path.join(__dirname, '..', fs.existsSync(path.join(__dirname, '..', 'staging-next', 'ready.json')) ? 'staging-next' : 'staging'),
       progress: message => setupWindow?.webContents.send('desktop:progress', message) });
     registerHandlers();
     Menu.setApplicationMenu(Menu.buildFromTemplate([

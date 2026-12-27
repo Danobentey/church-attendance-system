@@ -102,3 +102,5 @@ Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `backend/.env` before runnin
 | Backend / DB | Drizzle ORM, Supabase (PostgreSQL) |
 | Auth | Supabase Auth |
 | Hosting | Vercel (frontend) |
+
+Production/offline synchronization: [direct Supabase setup](docs/SUPABASE_SYNC.md).

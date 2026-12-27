@@ -4,7 +4,7 @@ const { execFileSync } = require('node:child_process');
 const { build } = require('esbuild');
 const root = path.resolve(__dirname, '..', '..');
 const desktop = path.join(root, 'desktop');
-const staging = path.join(desktop, 'staging');
+const staging = path.join(desktop, process.argv.includes('--preview') ? 'staging-next' : 'staging');
 const frontend = path.join(root, 'frontend');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
@@ -46,6 +46,7 @@ async function prepare() {
   fs.copyFileSync(path.join(root, 'backend', 'drizzle', 'meta', '_journal.json'), path.join(staging, 'migrations', 'meta', '_journal.json'));
   await build({ entryPoints: [path.join(__dirname, 'database-helper.ts')], outfile: path.join(staging, 'database-helper.cjs'), bundle: true, platform: 'node', target: 'node22', format: 'cjs', logLevel: 'info' });
   audit(staging);
+  fs.writeFileSync(path.join(staging, 'ready.json'), JSON.stringify({ version: require('../package.json').version, preparedAt: new Date().toISOString() }));
   console.log('Desktop resources prepared. No project .env files or membership CSVs are included.');
 }
 function audit(directory) {

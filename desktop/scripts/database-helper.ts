@@ -18,6 +18,8 @@ async function main() {
       console.log(JSON.stringify({ initialized: !!tables.users, installedMigrations: count.count, expectedMigrations: journal.entries.length, needsAdmin: !admin }));
     } else if (operation === "migrate") {
       await migrateDatabase(sql, migrationsFolder);
+      await sql`insert into sync_local_state(id) values(true) on conflict do nothing`;
+      await sql`insert into sync_outbox(attendance_id) select id from attendance on conflict do nothing`;
       console.log(JSON.stringify({ ok: true }));
     } else if (operation === "admin") {
       let input = "";
