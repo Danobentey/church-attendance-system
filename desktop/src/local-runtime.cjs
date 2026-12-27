@@ -88,6 +88,17 @@ class LocalRuntime {
       child.on('exit', () => { if (this.server === child) this.server = null; });
     }
     await this.waitFor(`http://127.0.0.1:${PORTS.app}/login`, 60000);
+    if (!this.syncTimer) {
+      const tick = () => {
+        if (this.syncInProgress) return;
+        this.syncInProgress = true;
+        fetch(`http://127.0.0.1:${PORTS.app}/api/sync/local`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.environment.DESKTOP_SYNC_KEY}` },
+          body: JSON.stringify({ action: 'run' }), signal: AbortSignal.timeout(280000),
+        }).catch(() => {}).finally(() => { this.syncInProgress = false; });
+      };
+      this.syncTimer = setInterval(tick, 60000); this.syncTimer.unref(); tick();
+    }
     return `http://127.0.0.1:${PORTS.app}`;
   }
   async waitFor(url, timeout) {
@@ -106,6 +117,7 @@ class LocalRuntime {
     return file;
   }
   async stop() {
+    clearInterval(this.syncTimer); this.syncTimer = null;
     if (this.server) {
       const child = this.server; this.server = null;
       child.kill();

@@ -3,6 +3,7 @@ import { Church, CalendarClock, DatabaseBackup, ScrollText, ArrowUpRight, Shield
 import PageHeader from "../_components/ui/PageHeader";
 
 const items = [
+  { href: "/settings/sync", title: "Production sync", description: "Pair computers, sync offline work, and resolve conflicting edits.", icon: DatabaseBackup },
   { href: "/settings/church-profile", title: "Church profile", description: "Your church name, address, contact details, and logo.", icon: Church },
   { href: "/settings/services-setup", title: "Recurring services", description: "Plan service days, pause schedules, and choose a default.", icon: CalendarClock },
   { href: "/settings/users", title: "User management", description: "Manage staff accounts, roles, and assigned zones.", icon: ShieldCheck },

@@ -32,7 +32,7 @@ async function main() {
     const origin = await runtime.openApplication();
     const login = await fetch(`${origin}/login`); assert.equal(login.status, 200);
     const html = await login.text();
-    assert.ok(html.includes('Local computer only'));
+    assert.ok(html.includes('Local workspace'));
     assert.ok(html.includes(runtime.environment.NEXT_PUBLIC_SUPABASE_ANON_KEY));
     assert.equal(html.includes(runtime.environment.SUPABASE_SERVICE_ROLE_KEY), false);
     assert.equal(html.includes('desktop-runtime-public-key'), false);

@@ -1,0 +1,78 @@
+name: Publish desktop release
+
+on:
+  push:
+    tags: ['desktop-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Find a successful build of this exact application
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -r '.version' desktop/package.json)
+          test "$RELEASE_TAG" = "desktop-v$version"
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/windows-installer.yml/runs" \
+            -f status=success -f event=push -f branch=desktop/windows-installer -f per_page=30 \
+            --jq '.workflow_runs[] | [.id,.head_sha] | @tsv' > /tmp/desktop-build-candidates.tsv
+          while IFS=$'\t' read -r run_id source_sha; do
+            if git diff --quiet "$source_sha" HEAD -- backend frontend desktop .gitattributes .github/workflows/windows-installer.yml; then
+              printf 'run_id=%s\nsha=%s\n' "$run_id" "$source_sha" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done < /tmp/desktop-build-candidates.tsv
+          echo 'No successful build matches this application. Run the Windows installer workflow before tagging a release.' >&2
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: COC-Ikeja-Windows-Installer
+          path: release-assets
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.build.outputs.run_id }}
+      - name: Prepare release assets and notes
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+          TESTED_SHA: ${{ steps.build.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "release-assets/COC-Ikeja-Attendance-$VERSION-Setup.exe"
+          cp docs/sql/enable-supabase-sync.sql release-assets/
+          cp docs/SUPABASE_SYNC.md release-assets/Supabase-sync-setup.md
+          (cd release-assets && sha256sum *.exe *.sql *.md > SHA256SUMS)
+          cat > release-notes.md <<EOF
+          Windows x64 preview installer with independent local operation and optional direct Supabase synchronization.
+
+          - Download and run COC-Ikeja-Attendance-$VERSION-Setup.exe.
+          - Docker Desktop must be installed and running with Linux containers. First setup needs internet to download service images; subsequent local use works offline.
+          - Create a local administrator during setup. No member data or saved credentials are bundled.
+          - Optional sync: follow Supabase-sync-setup.md, back up production, and apply the provided SQL only after its prerequisite checks pass. Pair in Settings → Production sync.
+          - The installer is unsigned; Windows may show an unknown-publisher warning.
+          - Preview validation covers automated installation/uninstall, app builds, and disposable-database sync tests. Validate the complete Docker/app flow on your Windows computer before operational rollout.
+
+          Tested application source: $TESTED_SHA
+          Build: https://github.com/$GITHUB_REPOSITORY/actions/runs/${{ steps.build.outputs.run_id }}
+          EOF
+      - name: Publish preview release
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          gh release create "$RELEASE_TAG" release-assets/* \
+            --verify-tag --prerelease --title "COC Ikeja Attendance $VERSION Preview" --notes-file release-notes.md

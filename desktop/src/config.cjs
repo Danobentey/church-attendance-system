@@ -36,6 +36,7 @@ function installationEnvironment(config) {
     DESKTOP_SUPABASE_ANON_KEY: anon,
     SUPABASE_SERVICE_ROLE_KEY: service,
     DESKTOP_MODE: '1',
+    DESKTOP_SYNC_KEY: createHmac('sha256', config.jwtSecret).update('desktop-sync-worker-v1').digest('hex'),
     HOSTNAME: '127.0.0.1', PORT: String(PORTS.app), NODE_ENV: 'production',
     NEXT_TELEMETRY_DISABLED: '1',
     POSTGRES_PASSWORD: config.dbPassword, AUTH_DB_PASSWORD: config.authDbPassword, JWT_SECRET: config.jwtSecret,
@@ -43,7 +44,7 @@ function installationEnvironment(config) {
 }
 function redact(text, environment) {
   let value = String(text);
-  for (const key of ['POSTGRES_PASSWORD', 'AUTH_DB_PASSWORD', 'JWT_SECRET', 'SUPABASE_SERVICE_ROLE_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY']) {
+  for (const key of ['DESKTOP_SYNC_KEY', 'POSTGRES_PASSWORD', 'AUTH_DB_PASSWORD', 'JWT_SECRET', 'SUPABASE_SERVICE_ROLE_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY']) {
     if (environment[key]) value = value.split(environment[key]).join('[redacted]');
   }
   return value.replace(/postgres(?:ql)?:\/\/[^\s]+/g, '[database connection redacted]');
