@@ -30,7 +30,7 @@ Every local insert/update/delete is captured by a database trigger in the same t
 
 Attendance is queued transactionally. Stable operation IDs and production receipts make lost acknowledgements safe to retry. Existing event/member and event/guest uniqueness constraints prevent two computers from creating duplicate attendance for the same person/service. Independently created guest records with different IDs are not automatically merged by name; review duplicate people rather than guessing identity.
 
-Only exact unique keys reconcile pre-existing local zones/schedules/member identifiers during the first download. Names are not used for fuzzy member matching. Existing unrelated local records remain local and are queued for upload; uniqueness conflicts require admin review. Local login accounts are never overwritten by downloaded members.
+Only exact unique keys reconcile pre-existing local zones/schedules during the first download. Members use their production UUIDs; overlapping independently assigned member identifiers stop sync for manual reconciliation. Names are not used for fuzzy member matching. Existing unrelated local records remain local and are queued for upload; uniqueness conflicts require admin review. Local login accounts are never overwritten by downloaded members.
 
 ## Security and revocation
 

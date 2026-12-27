@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { dateOnly,kinds,project,snapshotSchema,productionOrigin,PROTOCOL,type Kind,type Row,type Change,type Upload,type Snapshot } from './protocol';
 import { saveRow } from './records';
-type Link={kind:Kind;local_id:string;remote_id:string};
+type Link={kind:Kind;local_id:string;remote_id:string;baseline?:Row|null};
 type State={device_token:string;production_url:string;local_admin_id:string;enabled:boolean;public_anon_key:string};
 type Pending={id:string;kind:Kind;row_id:string;operation:'save'|'delete';base:Row|null;base_remote:boolean;payload:Row|null};
 const foreign:Partial<Record<Kind,Record<string,Kind>>>={users:{zone_id:'zones'},events:{recurring_service_id:'recurring_services',host_zone_id:'zones'},church_config:{default_service_id:'recurring_services'}};
@@ -13,9 +13,13 @@ const lookup=(links:Link[],kind:Kind,id:unknown,direction:'local'|'remote'):stri
  const link=links.find(l=>l.kind===kind&&(direction==='remote'?l.local_id===id:l.remote_id===id));
  return link?(direction==='remote'?link.remote_id:link.local_id):String(id);
 };
-function translate(links:Link[],kind:Kind,row:Row,direction:'local'|'remote'):Row{
+function translate(links:Link[],kind:Kind,row:Row,direction:'local'|'remote',staffEmails=new Set<string>()):Row{
  const result=project(kind,row);result.id=lookup(links,kind,row.id,direction);
  for(const [field,target] of Object.entries(foreign[kind]??{}))result[field]=lookup(links,target,row[field],direction);
+ if(kind==='users'&&direction==='remote'&&result.email===null){
+  const original=links.find(l=>l.kind===kind&&l.local_id===row.id)?.baseline?.email;
+  if(typeof original==='string'&&staffEmails.has(original))result.email=original;
+ }
  return result;
 }
 async function cloudRequest(origin:string,token:string,body?:unknown,query='',publicKey=''){
@@ -30,7 +34,7 @@ export async function importSnapshot(sql:postgres.Sql,data:Snapshot){
   const tx=transaction as unknown as postgres.Sql;
   const db=tx as unknown as postgres.Sql;
   await tx`select set_config('church.sync_import','1',true)`;
-  const links=await tx<Link[]>`select kind,local_id,remote_id from sync_links`;
+  const links=await tx<Link[]>`select kind,local_id,remote_id,baseline from sync_links`;
   for(const kind of kinds){
    for(const wire of data.rows[kind]){
     const remote=project(kind,wire);let localId=lookup(links,kind,remote.id,'local')!;
@@ -40,7 +44,10 @@ export async function importSnapshot(sql:postgres.Sql,data:Snapshot){
      if(kind==='zones')[existing]=await tx`select * from zones where name=${remote.name as string} and abbreviation=${remote.abbreviation as string} for update`;
      if(kind==='recurring_services')[existing]=await tx`select * from recurring_services where lower(trim(name))=lower(trim(${remote.name as string})) for update`;
      if(kind==='church_config')[existing]=await tx`select * from church_config order by created_at limit 1 for update`;
-     if(kind==='users'&&remote.zone_identifier)[existing]=await tx`select * from users where role='member' and zone_identifier=${remote.zone_identifier as string} for update`;
+     if(kind==='users'&&remote.zone_identifier){
+      const [collision]=await tx`select id from users where zone_identifier=${remote.zone_identifier as string}`;
+      if(collision)throw new Error('Member identifiers overlap between this computer and production. Reconcile the local duplicate before syncing; identities have not been merged.');
+     }
      if(existing)localId=String(existing.id);
     }
     if(kind==='events'&&!existing){
@@ -79,7 +86,7 @@ async function importAttendance(sql:postgres.Sql,records:Snapshot['attendance'],
  await sql.begin(async transaction=>{
   const tx=transaction as unknown as postgres.Sql;
   await tx`select set_config('church.sync_import','1',true)`;
-  const links=await tx<Link[]>`select kind,local_id,remote_id from sync_links`;
+  const links=await tx<Link[]>`select kind,local_id,remote_id,baseline from sync_links`;
   for(const record of records){
    const eventId=lookup(links,'events',record.event_id,'local');
    if(!eventId)continue;
@@ -144,10 +151,11 @@ export async function runSync(sql:postgres.Sql,send:typeof cloudRequest=cloudReq
     and not exists(select 1 from sync_changes c where c.kind=$1 and c.row_id=t.id)`,[kind]);
   }
   for(let batch=0;batch<10;batch++){
-   const links=await sql<Link[]>`select kind,local_id,remote_id from sync_links`;
+   const links=await sql<Link[]>`select kind,local_id,remote_id,baseline from sync_links`;
    const pending=await sql<Pending[]>`select * from sync_changes where status='pending' order by sequence limit 50`;
+   const staffEmails=new Set((await sql`select email from users where role<>'member' and email is not null`).map(r=>String(r.email)));
    const changes:Change[]=pending.map(c=>({id:c.id,kind:c.kind,rowId:lookup(links,c.kind,c.row_id,'remote')!,operation:c.operation,
-    base:c.base?(c.base_remote?c.base:translate(links,c.kind,c.base,'remote')):null,payload:c.payload?translate(links,c.kind,c.payload,'remote'):null}));
+    base:c.base?(c.base_remote?c.base:translate(links,c.kind,c.base,'remote',staffEmails)):null,payload:c.payload?translate(links,c.kind,c.payload,'remote',staffEmails):null}));
    const rows=changes.length?[]:await sql`select a.*,e.recurring_service_id,e.host_zone_id,e.date from sync_outbox o join attendance a on a.id=o.attendance_id join events e on e.id=a.event_id where o.status='pending' order by a.created_at,a.id limit 50`;
    const attendance:Upload[]=rows.map(a=>({id:a.id,userId:lookup(links,'users',a.user_id,'remote'),guestId:lookup(links,'guests',a.guest_id,'remote'),zoneId:lookup(links,'zones',a.zone_id,'remote')!,homeZoneId:lookup(links,'zones',a.home_zone_id,'remote'),timestamp:new Date(a.timestamp).toISOString(),attendanceType:a.attendance_type,
     event:{id:links.find(l=>l.kind==='events'&&l.local_id===a.event_id)?.remote_id??null,recurringServiceId:lookup(links,'recurring_services',a.recurring_service_id,'remote'),hostZoneId:lookup(links,'zones',a.host_zone_id,'remote'),date:dateOnly(a.date)}}));
@@ -181,7 +189,7 @@ export async function resolveConflict(sql:postgres.Sql,id:string,choice:'local'|
    if(!kinds.includes(change.kind))throw new Error('Unsupported record type.');
    await tx`select set_config('church.sync_import','1',true)`;
    if(change.conflict_remote){
-    const links=await tx<Link[]>`select kind,local_id,remote_id from sync_links`;
+    const links=await tx<Link[]>`select kind,local_id,remote_id,baseline from sync_links`;
     const row=translate(links,change.kind,change.conflict_remote,'local');row.id=change.row_id;
     await saveRow(tx,change.kind,row);
    }else await tx.unsafe(`delete from ${change.kind} where id=$1`,[change.row_id]);

@@ -67,10 +67,10 @@ async function main(){
   local=postgres(`postgresql://postgres:${password}@127.0.0.1:${port}/sync_local`,{max:4,onnotice:()=>{}});
   const owner=randomUUID(),admin=randomUUID(),zone=randomUUID(),member=randomUUID(),guest=randomUUID();
   await cloud`insert into users(id,first_name,role) values(${owner},'Cloud Admin','admin')`;
-  await local`insert into users(id,first_name,role) values(${admin},'Local Admin','admin')`;
+  await local`insert into users(id,first_name,role,email) values(${admin},'Local Admin','admin','same-person@example.test')`;
   await local`insert into sync_local_state(id,local_admin_id) values(true,${admin})`;
   await cloud`insert into zones(id,name,abbreviation) values(${zone},'Sync Test Zone','SYN')`;
-  await cloud`insert into users(id,first_name,full_name,role,zone_id) values(${member},'First','First Member','member',${zone})`;
+  await cloud`insert into users(id,first_name,full_name,role,zone_id,email) values(${member},'First','First Member','member',${zone},'same-person@example.test')`;
   await cloud`insert into guests(id,first_name,last_name) values(${guest},'First','Guest')`;
   await assert.rejects(cloud.begin(async transaction=>{
    const tx=transaction as unknown as ReturnType<typeof postgres>;await tx.unsafe('set local role anon');
@@ -116,6 +116,7 @@ async function main(){
   await runSync(local,transport);
   assert.equal((await cloud`select full_name from users where id=${member}`)[0].full_name,'Edited offline');
   assert.equal((await cloud`select last_name from guests where id=${guest}`)[0].last_name,'Edited guest');
+  assert.equal((await cloud`select email from users where id=${member}`)[0].email,'same-person@example.test','a local staff email collision must never clear a production member email during unrelated edits');
   console.log('PASS: first download, local edits, guest edits, and no import echo.');
   const event=randomUUID(),date=churchDate();
   await cloud`insert into events(id,name,category,date) values(${event},'Sync smoke service','other',${date})`;
@@ -161,6 +162,13 @@ async function main(){
   await local`delete from users where id=${newMember}`;await runSync(local,transport);
   assert.equal((await cloud`select id from users where id=${newMember}`).length,0);
   console.log('PASS: production conflict resolution, new offline zones/members/guests/schedules/services, guest attendance, and deletions.');
+  const remoteDuplicate=randomUUID(),localDuplicate=randomUUID();
+  await cloud`insert into users(id,first_name,role,zone_id,zone_identifier) values(${remoteDuplicate},'Production identity','member',${zone},'OVERLAP-001')`;
+  await local`insert into users(id,first_name,role,zone_id,zone_identifier) values(${localDuplicate},'Different local identity','member',${zone},'OVERLAP-001')`;
+  await assert.rejects(runSync(local,transport),/identities have not been merged/);
+  assert.equal((await local`select first_name from users where id=${localDuplicate}`)[0].first_name,'Different local identity');
+  await local.begin(async transaction=>{const tx=transaction as unknown as ReturnType<typeof postgres>;await tx`select set_config('church.sync_import','1',true)`;await tx`delete from users where id=${localDuplicate}`;await tx`update sync_changes set status='discarded' where row_id=${localDuplicate}`;});
+  await runSync(local,transport);
   const [adminRow]=await cloud`select * from users where id=${owner}`;
   const blocked=await exchange(cloud,paired.token,{action:'push',protocol:1,changes:[{id:randomUUID(),kind:'users',rowId:owner,operation:'delete',base:adminRow,payload:null}],attendance:[]});
   assert.equal(blocked.changes[0].ok,false);
