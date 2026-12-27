@@ -59,3 +59,7 @@ For local development on macOS, prepare matching local resources with `npm --pre
 - The Windows installer must additionally be exercised on a Windows machine: install, missing-Docker handling, first setup, offline relaunch, update, and uninstall/data preservation.
 
 The separate deferred production dashboard issue remains tracked in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+## GitHub Releases
+
+Push a tag matching `desktop-v` plus `desktop/package.json`'s version after the Windows installer workflow succeeds. **Publish desktop release** finds a successful installer build with identical application/migration/packaging files, verifies the version, and publishes that tested executable as a preview release. It also uploads checksums and the Supabase setup files. Source code remains in Git; the installer is downloaded from the release's **Assets** section.
