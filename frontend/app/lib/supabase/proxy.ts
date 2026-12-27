@@ -1,3 +1,4 @@
+import { getPublicSupabaseConfig } from "./config";
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -22,9 +23,10 @@ export function createSupabaseProxyClient(
     },
   };
 
+  const { url, anonKey } = getPublicSupabaseConfig();
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    url,
+    anonKey,
     { cookies: cookieMethods }
   );
 

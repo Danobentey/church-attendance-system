@@ -1,3 +1,4 @@
+import { getPublicSupabaseConfig } from "./config";
 import { createClient } from "@supabase/supabase-js";
 
 /**
@@ -6,7 +7,7 @@ import { createClient } from "@supabase/supabase-js";
  * NEVER expose this to the client.
  */
 export function createAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const { url } = getPublicSupabaseConfig();
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !key) {

@@ -1,0 +1,3 @@
+desktop/database/*.sql text eol=lf
+desktop/database/*.conf text eol=lf
+desktop/database/*.yaml text eol=lf

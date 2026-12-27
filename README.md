@@ -79,6 +79,10 @@ Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `backend/.env` before runnin
 
 ## Documentation
 
+- **[docs/WINDOWS_INSTALLER.md](docs/WINDOWS_INSTALLER.md)** — Windows installer, independent local operation, setup, backups, and packaging workflow. Cloud sync is pending.
+
+- **[docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)** — Deferred production issues, observed errors, and investigation notes.
+
 - **[docs/MEMBER_IMPORT.md](docs/MEMBER_IMPORT.md)** — CSV columns, optional contacts, zone creation, duplicate handling, and import verification.
 
 - **[docs/UI.md](docs/UI.md)** — Shared visual styles, responsive navigation, forms, tables, and accessibility conventions.

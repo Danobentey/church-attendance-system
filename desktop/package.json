@@ -1,0 +1,54 @@
+{
+  "name": "coc-ikeja-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline local Church of Christ Ikeja attendance desktop application",
+  "author": "Church of Christ Ikeja",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "prepare:resources": "node scripts/prepare-resources.cjs",
+    "dist:win": "node scripts/prepare-resources.cjs --windows && electron-builder --win nsis --x64",
+    "pack": "npm run prepare:resources && electron-builder --dir"
+  },
+  "build": {
+    "appId": "org.cocikeja.attendance",
+    "productName": "COC Ikeja Attendance",
+    "artifactName": "COC-Ikeja-Attendance-${version}-Setup.${ext}",
+    "asar": true,
+    "files": [
+      "src/**/*.cjs",
+      "ui/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "staging",
+        "to": "local"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": false
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2"
+  }
+}

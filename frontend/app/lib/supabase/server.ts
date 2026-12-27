@@ -1,7 +1,9 @@
+import { getPublicSupabaseConfig } from "./config";
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
 export async function createClient() {
+  const { url, anonKey } = getPublicSupabaseConfig();
   const cookieStore = await cookies();
 
   const cookieMethods: CookieMethodsServer = {
@@ -20,8 +22,8 @@ export async function createClient() {
   };
 
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    url,
+    anonKey,
     { cookies: cookieMethods }
   );
 }
