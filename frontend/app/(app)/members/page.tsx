@@ -3,17 +3,19 @@ import Link from "next/link";
 import { getProfile } from "@/app/lib/auth";
 import { getMembers, getMembersZoneOptions } from "@/app/lib/members";
 import MembersListClient from "./_components/MembersListClient";
+import { parseMemberFilters, type MemberQuery } from "@/app/lib/member-directory";
+import { churchDate } from "@/app/lib/church-date";
 import { UserPlus } from "lucide-react";
 
 type Props = {
-  searchParams: Promise<{ zoneId?: string }>;
+  searchParams: Promise<MemberQuery>;
 };
 
 export default async function MemberListPage({ searchParams }: Props) {
   const params = await searchParams;
   const profile = await getProfile();
   const [members, zoneOptions] = await Promise.all([
-    getMembers(profile, { zoneId: params.zoneId || undefined }),
+    getMembers(profile),
     getMembersZoneOptions(profile),
   ]);
 
@@ -24,7 +26,8 @@ export default async function MemberListPage({ searchParams }: Props) {
       <MembersListClient
         members={members}
         zoneOptions={zoneOptions}
-        initialZoneId={params.zoneId ?? ""}
+        initialFilters={parseMemberFilters(params, zoneOptions.map(zone => zone.id))}
+        today={churchDate()}
       />
     </div>
   );

@@ -171,3 +171,16 @@ input, select, textarea { accent-color: var(--accent); }
 }
 
 .app-content summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* Member tables adapt to their content area as well as the viewport. */
+.member-directory { container-type: inline-size; }
+@container (width < 760px) {
+  .member-directory-table, .member-directory-table tbody, .member-directory-table tr, .member-directory-table td { display: block; }
+  .member-directory-table thead { display: none; }
+  .member-directory-table tbody tr { padding: .75rem 1rem; border-block-end: 1px solid var(--border); }
+  .member-directory-table tbody tr:last-child { border-block-end: 0; }
+  .member-directory-table td { display: flex; justify-content: space-between; align-items: start; gap: 1rem; border: 0; padding: .4rem 0; }
+  .member-directory-table td::before { content: attr(data-label); flex-shrink: 0; font-size: .72rem; color: var(--muted); font-weight: 500; }
+  .member-directory-table td[data-label="Member"] { display: block; padding-block-end: .6rem; }
+  .member-directory-table td[data-label="Member"]::before { content: none; }
+}

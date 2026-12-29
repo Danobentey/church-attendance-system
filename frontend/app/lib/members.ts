@@ -6,25 +6,18 @@ import { personName } from "./person-name";
 
 type Profile = Awaited<ReturnType<typeof getProfile>>;
 
-export type MemberRow = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  fullName: string;
-  phoneNumber: string | null;
-  zoneIdentifier: string | null;
-  zoneId: string | null;
-  lastAttendance: string | null;
-};
+export type { MemberRow } from "./member-directory";
+import { memberDirectoryScope, type MemberRow } from "./member-directory";
 
 /**
  * Returns zones available for filter: all for admin/secretariat, only own zone for zonal leader.
  */
 export async function getMembersZoneOptions(profile: Profile) {
-  const isZonalLeader = profile?.role === "zonal_leader";
-  const zoneId = profile?.zoneId ?? null;
+  const scope = memberDirectoryScope(profile);
+  if (!scope.allowed) return [];
+  const zoneId = scope.zoneId;
 
-  if (isZonalLeader && zoneId) {
+  if (zoneId) {
     const list = await db
       .select({ id: zones.id, name: zones.name })
       .from(zones)
@@ -44,19 +37,22 @@ export async function getMembersZoneOptions(profile: Profile) {
  */
 export async function getMembers(
   profile: Profile,
-  options: { search?: string; zoneId?: string } = {}
+  options: { search?: string; zoneId?: string; status?: "active" | "inactive" } = {}
 ): Promise<MemberRow[]> {
-  const isZonalLeader = profile?.role === "zonal_leader";
-  const profileZoneId = profile?.zoneId ?? null;
+  const scope = memberDirectoryScope(profile);
+  if (!scope.allowed) return [];
+  const profileZoneId = scope.zoneId;
   const { search, zoneId: filterZoneId } = options;
 
   const baseConditions = [eq(users.role, "member")];
-  if (isZonalLeader && profileZoneId) {
+  if (profileZoneId) {
     baseConditions.push(eq(users.zoneId, profileZoneId));
   }
   if (filterZoneId) {
     baseConditions.push(eq(users.zoneId, filterZoneId));
   }
+
+  if (options.status) baseConditions.push(eq(users.status, options.status));
 
   const searchTrimmed = search?.trim();
   if (searchTrimmed) {
@@ -80,8 +76,11 @@ export async function getMembers(
       phoneNumber: users.phoneNumber,
       zoneIdentifier: users.zoneIdentifier,
       zoneId: users.zoneId,
+      zoneName: zones.name,
+      status: users.status,
     })
     .from(users)
+    .leftJoin(zones, eq(users.zoneId, zones.id))
     .where(and(...baseConditions))
     .orderBy(users.lastName, users.firstName);
 
@@ -116,6 +115,8 @@ export async function getMembers(
     phoneNumber: m.phoneNumber,
     zoneIdentifier: m.zoneIdentifier,
     zoneId: m.zoneId,
+    zoneName: m.zoneName,
+    status: m.status,
     lastAttendance: lastByUser.get(m.id) ?? null,
   }));
 }

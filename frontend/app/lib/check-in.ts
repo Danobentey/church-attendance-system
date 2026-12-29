@@ -27,7 +27,7 @@ export async function getCheckInMembers(): Promise<CheckInPerson[]> {
     // Visitors' names are needed at the host meeting, but their contact details are not.
     return members.map(member => ({ id: member.id, name: personName(member.firstName, member.lastName, member.fullName), status: "Member" as const, phone: member.zoneId === profile.zoneId ? member.phoneNumber ?? undefined : undefined, zoneId: member.zoneId ?? undefined }));
   }
-  const rows = await getMembers(profile, {});
+  const rows = await getMembers(profile, { status: "active" });
   return rows.map((m) => ({
     id: m.id,
     name: m.fullName,

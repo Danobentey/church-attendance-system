@@ -62,6 +62,7 @@ jobs:
 
           - Download and run COC-Ikeja-Attendance-$VERSION-Setup.exe.
           - Docker Desktop must be installed and running with Linux containers. First setup needs internet to download service images; subsequent local use works offline.
+          - Members: serial numbers restart within each zone; filter by zone, status and attendance, and sort first names or surnames A–Z / Z–A.
           - Create a local administrator during setup. No member data or saved credentials are bundled.
           - Optional sync: follow Supabase-sync-setup.md, back up production, and apply the provided SQL only after its prerequisite checks pass. Pair in Settings → Production sync.
           - The installer is unsigned; Windows may show an unknown-publisher warning.
